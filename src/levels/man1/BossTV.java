@@ -276,15 +276,15 @@ final class BossTV extends Entity {
             int kind = (laserStep++ + random.nextInt(2)) % 4;
             double delay = i * 1.9;
             switch (kind) {
-                case 0 -> spawn(world, new ScanBeam(arenaLeft, tvLeft, 0, 24, delay, "NHẢY!"));
+                case 0 -> spawn(world, new ScanBeam(arenaLeft, tvLeft, 0, 24, delay));
                 case 1 -> {
-                    spawn(world, new ScanBeam(arenaLeft, tvLeft, 0, 24, delay, "NHẢY ĐÔI!"));
-                    spawn(world, new ScanBeam(arenaLeft, tvLeft, 95, 120, delay, null));
+                    spawn(world, new ScanBeam(arenaLeft, tvLeft, 0, 24, delay));
+                    spawn(world, new ScanBeam(arenaLeft, tvLeft, 95, 120, delay));
                 }
-                case 2 -> spawn(world, new ScanBeam(arenaLeft, tvLeft, 52, 125, delay, "CÚI hoặc NHẢY ĐÔI!"));
+                case 2 -> spawn(world, new ScanBeam(arenaLeft, tvLeft, 52, 125, delay));
                 default -> {
-                    spawn(world, new ScanBeam(arenaLeft, tvLeft, 0, 24, delay, "NHẢY 1 LẦN!"));
-                    spawn(world, new ScanBeam(arenaLeft, tvLeft, 215, 240, delay, null));
+                    spawn(world, new ScanBeam(arenaLeft, tvLeft, 0, 24, delay));
+                    spawn(world, new ScanBeam(arenaLeft, tvLeft, 215, 240, delay));
                 }
             }
         }
@@ -972,7 +972,6 @@ final class BossTV extends Entity {
         private double delay;
         private double t;
         private final double active;
-        private final String hint;
         private static final double WARN = 0.9, ACTIVE = 0.5;
 
         ScanBeam(double arenaLeft, double rightEdge, boolean low, double delay) {
@@ -980,15 +979,13 @@ final class BossTV extends Entity {
                 (rightEdge - arenaLeft) / 2, 12);
             this.delay = delay;
             this.active = ACTIVE;
-            this.hint = null;
         }
 
-        // A beam between two heights above the floor, with a hint shown while it warns.
-        ScanBeam(double arenaLeft, double rightEdge, double bottom, double top, double delay, String hint) {
+        // A beam between two heights above the floor.
+        ScanBeam(double arenaLeft, double rightEdge, double bottom, double top, double delay) {
             super((arenaLeft + rightEdge) / 2, Level.GROUND_Y - (bottom + top) / 2, (rightEdge - arenaLeft) / 2, (top - bottom) / 2);
             this.delay = delay;
             this.active = 0.4;
-            this.hint = hint;
         }
 
         @Override
@@ -1011,7 +1008,6 @@ final class BossTV extends Entity {
                     g.fillRect(px, cy - half, 10, 2);
                     g.fillRect(px, cy + half - 2, 10, 2);
                 }
-                if (hint != null) Fonts.outlined(g, hint, Fonts.f24, l + w / 2.0, 150, 0xFFE066, INK);
             } else {
                 g.setColor(new Color(0x7FB2FF));
                 g.fillRect(l, cy - half, w, half * 2);
