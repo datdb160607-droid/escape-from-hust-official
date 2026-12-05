@@ -921,8 +921,9 @@ final class LevelScreen implements Screen, World {
 
     // The shooting pose whose arm points the way the hero aims.
     private int[] aimTorso() {
-        if (hero.aimY() < 0) return hero.aimX() == 0 ? new int[]{3, 1} : new int[]{6, 6};
-        if (hero.aimY() > 0) return new int[]{7, 1};
+        double up = hero.aimY() * hero.gravity();      // the sprite is flipped upside down too
+        if (up < 0) return hero.aimX() == 0 ? new int[]{3, 1} : new int[]{6, 6};
+        if (up > 0) return new int[]{7, 1};
         return new int[]{6, 3};
     }
 
@@ -937,8 +938,9 @@ final class LevelScreen implements Screen, World {
         if (hero.ducking()) return new int[]{0, 6};
         if (hero.running()) return new int[]{2, (int) (hero.runPhase() * 6) % 6};
         if (hero.shootingPose() || hero.locked()) {
-            if (hero.aimX() == 0 && hero.aimY() < 0) return new int[]{3, 1};
-            if (hero.aimY() < 0) return new int[]{6, 6};
+            double up = hero.aimY() * hero.gravity();
+            if (hero.aimX() == 0 && up < 0) return new int[]{3, 1};
+            if (up < 0) return new int[]{6, 6};
             return new int[]{6, 3};
         }
         return new int[]{1, 4 + (int) (clock * 6.5) % 4};
@@ -948,11 +950,19 @@ final class LevelScreen implements Screen, World {
         // Bottom-left: hearts, the five "Định lý" cards and the weapon in hand.
         int baseY = Screen.HEIGHT - 52;
         g.setColor(new Color(0x14161C));
-        g.fillRect(14, baseY - 8, 12 + hero.maxHealth() * 30 + 6 + hero.maxCards() * 22 + 52, 50);
-        for (int i = 0; i < hero.maxHealth(); i++) {
-            heart(g, 22 + i * 30, baseY + 2, i < hero.health() ? CampusArt.HUST_RED : 0x4A3A3E);
+        // Many hearts (dev setting): one heart and a count instead of a row.
+        boolean many = hero.maxHealth() > 8;
+        int heartSlots = many ? 3 : hero.maxHealth();
+        g.fillRect(14, baseY - 8, 12 + heartSlots * 30 + 6 + hero.maxCards() * 22 + 52, 50);
+        if (many) {
+            heart(g, 22, baseY + 2, CampusArt.HUST_RED);
+            Fonts.outlined(g, hero.health() + "/" + hero.maxHealth(), Fonts.f12, 82, baseY + 14, 0xFFFFFF, 0x14161C);
+        } else {
+            for (int i = 0; i < hero.maxHealth(); i++) {
+                heart(g, 22 + i * 30, baseY + 2, i < hero.health() ? CampusArt.HUST_RED : 0x4A3A3E);
+            }
         }
-        int cardsX = 28 + hero.maxHealth() * 30;
+        int cardsX = 28 + heartSlots * 30;
         double cards = hero.cards();
         for (int i = 0; i < hero.maxCards(); i++) {
             double fill = Math.max(0, Math.min(1, cards - i));

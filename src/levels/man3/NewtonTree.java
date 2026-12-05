@@ -291,68 +291,232 @@ final class NewtonTree extends Entity {
         Fonts.outlined(g, flipped ? "g ↑" : "g ↓", Fonts.f24, l + 50, y + 26, 0xD8B8FF, INK);
     }
 
-    private void drawTree(Graphics2D g, double cameraX, double clock) {
-        int cx = (int) (x - cameraX), base = (int) Level.GROUND_Y;
-        double sway = Math.sin(clock * 1.3) * 4 + (phase == 3 ? Math.sin(clock * 7) * 3 : 0);
-        // Roots and trunk.
-        g.setColor(new Color(INK));
-        g.fillPolygon(new int[]{cx - 92, cx + 96, cx + 58, cx + 50, cx - 46, cx - 56}, new int[]{base, base, base - 40, base - 260, base - 260, base - 40}, 6);
-        g.setColor(new Color(flashing() ? 0x9A7A5A : BARK));
-        g.fillPolygon(new int[]{cx - 86, cx + 90, cx + 54, cx + 46, cx - 42, cx - 52}, new int[]{base - 2, base - 2, base - 40, base - 258, base - 258, base - 40}, 6);
-        g.setColor(new Color(BARK_DARK));
-        for (int i = 0; i < 6; i++) g.fillRect(cx - 34 + i * 14, base - 250 + (i * 37) % 60, 3, 70 + (i * 23) % 50);
-        // Face in the bark.
-        int fy = base - 170;
-        boolean hurt = flashing() || dying >= 0;
-        g.setColor(new Color(INK));
-        g.fillOval(cx - 34, fy - 14, 26, 24);
-        g.fillOval(cx + 8, fy - 14, 26, 24);
-        g.setColor(Color.WHITE);
-        if (dying >= 0) {
-            Fonts.outlined(g, "x   x", Fonts.f24, cx, fy - 2, 0xFFFFFF, INK);
-        } else {
-            g.fillOval(cx - 30, fy - 10, 18, 16);
-            g.fillOval(cx + 12, fy - 10, 18, 16);
-            g.setColor(new Color(INK));
-            int look = -3;
-            g.fillRect(cx - 24 + look, fy - 5, 7, 7);
-            g.fillRect(cx + 18 + look, fy - 5, 7, 7);
-        }
-        g.setColor(new Color(INK));
-        g.fillRect(cx - 40, fy - 24, 30, 6);           // heavy brows
-        g.fillRect(cx + 10, fy - 24, 30, 6);
-        if (hurt) g.fillOval(cx - 14, fy + 26, 28, 24);
-        else g.fillRect(cx - 22, fy + 32, 44, 8);
-        // Branch arms.
-        g.setColor(new Color(BARK));
-        Stroke old = g.getStroke();
-        g.setStroke(new BasicStroke(16, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.drawLine(cx - 30, base - 240, cx - 150, (int) (base - 320 + sway));
-        g.drawLine(cx + 20, base - 250, cx + 110, (int) (base - 340 + sway));
-        g.setStroke(old);
-        // Canopy.
-        int ccx = (int) (canopyX() - cameraX), ccy = (int) (canopyY() + sway);
-        int[][] blobs = {{-170, 10, 120, 80}, {-60, -40, 150, 100}, {80, -10, 130, 90}, {-120, 60, 120, 70}, {40, 70, 140, 70}, {-20, 20, 170, 110}};
-        for (int[] b : blobs) {
-            g.setColor(new Color(INK));
-            g.fillOval(ccx + b[0] - b[2] / 2 - 3, ccy + b[1] - b[3] / 2 - 3, b[2] + 6, b[3] + 6);
-        }
-        for (int[] b : blobs) {
-            g.setColor(new Color(phase == 3 ? 0xC98A2A : LEAF));
-            g.fillOval(ccx + b[0] - b[2] / 2, ccy + b[1] - b[3] / 2, b[2], b[3]);
-            g.setColor(new Color(phase == 3 ? 0xE0A84A : LEAF_LIGHT));
-            g.fillOval(ccx + b[0] - b[2] / 3, ccy + b[1] - b[3] / 2 + 6, b[2] / 2, b[3] / 3);
-        }
-        g.setColor(new Color(phase == 3 ? 0xA06A1E : LEAF_DARK));
-        for (int i = 0; i < 14; i++) g.fillOval(ccx - 200 + (i * 53) % 380, ccy - 30 + (i * 29) % 110, 14, 10);
-        // Apples still hanging.
-        for (int i = 0; i < 9; i++) {
-            int ax = ccx - 190 + (i * 47) % 360, ay = ccy - 10 + (i * 31) % 100;
-            Apple.drawApple(g, ax, ay, 9, false);
-        }
-        Fonts.outlined(g, "F = G·m·M/r²", Fonts.f12, ccx - 30, ccy - 80, 0xFFFFFF, INK);
+    // --- The tree, in the backgrounds' pixel art (2 world units per art pixel) ---------------------
+    // Canvas: 260 x 200 art pixels, its bottom on the roof, the trunk at art x 150 (the hitbox centre).
+    private static final int ART_W = 260, ART_H = 200, TRUNK_X = 150;
+    private static final int OUT = 0x1A120C;
+    private static java.awt.image.BufferedImage trunkArt, trunkFlash, canopyGreen, canopyAutumn;
+    // Apples hanging in the canopy, art pixels.
+    private static final int[][] APPLES = {{48, 96}, {82, 62}, {104, 108}, {126, 40}, {150, 84}, {174, 112}, {196, 58}, {214, 96}, {66, 118}, {236, 76}};
+
+    private static void buildArt() {
+        if (trunkArt != null) return;
+        trunkArt = trunk();
+        trunkFlash = brighten(trunkArt);
+        canopyGreen = canopy(0x14261A, CampusArt.LEAF_DARK, CampusArt.LEAF, CampusArt.LEAF_LIGHT, CampusArt.LEAF_HI);
+        canopyAutumn = canopy(0x3A1A0A, 0x8A3E12, 0xC9701E, 0xE89A32, 0xF6C65A);
     }
 
+    private static java.awt.image.BufferedImage trunk() {
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(ART_W, ART_H, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        CampusArt.P p = new CampusArt.P(img);
+        int bark = 0x6B4E38, dark = 0x4A3424, light = 0x8C6A4C, groove = 0x3A281B;
+        // Branches up into the canopy (the canopy hides their ends).
+        int[][] branches = {{TRUNK_X - 4, 84, 58, 40}, {TRUNK_X + 6, 80, 228, 38}, {TRUNK_X, 76, 140, 18}, {TRUNK_X - 8, 92, 96, 60}};
+        for (int pass = 0; pass < 2; pass++)
+            for (int[] br : branches)
+                for (double k = 0; k <= 1; k += 0.02) {
+                    double bx = br[0] + (br[2] - br[0]) * k, by = br[1] + (br[3] - br[1]) * k - Math.sin(k * Math.PI) * 8;
+                    double r = 8 - 4 * k;
+                    if (pass == 0) p.blob(bx, by, r + 1.5, r + 1.5, OUT);
+                    else p.shadedBlob(bx, by, r, r, dark, bark, light);
+                }
+        // Roots spreading over the roof.
+        int[][] roots = {{-1, 46}, {-1, 24}, {1, 30}, {1, 52}, {-1, 66}, {1, 70}};
+        for (int pass = 0; pass < 2; pass++)
+            for (int[] rt : roots)
+                for (double k = 0; k <= 1; k += 0.03) {
+                    double rx = TRUNK_X + rt[0] * (18 + k * rt[1]), ry = 178 + k * 20 - Math.sin(k * Math.PI) * 4;
+                    double r = 7 * (1 - k) + 2;
+                    if (pass == 0) p.blob(rx, ry, r + 1.5, r + 1.5, OUT);
+                    else p.shadedBlob(rx, ry, r, r, dark, bark, light);
+                }
+        // The trunk: a slightly twisting column, lit from the left, with grooves and knots.
+        for (int y = 70; y < ART_H; y++) {
+            double half = 25 + (y > 150 ? (y - 150) * 0.55 : 0) + (y < 96 ? (96 - y) * 0.5 : 0) + Math.sin(y * 0.15) * 1.5;
+            double c = TRUNK_X + Math.sin(y * 0.05) * 3;
+            int l = (int) Math.round(c - half), r = (int) Math.round(c + half);
+            p.hline(l - 2, y, r - l + 5, OUT);
+            for (int x = l; x <= r; x++) {
+                double k = (x - l) / (double) Math.max(1, r - l);
+                int col = k < 0.22 ? light : k < 0.68 ? bark : dark;
+                int wave = (int) Math.round(Math.sin(y * 0.18 + x * 0.7) * 2);
+                if ((x + wave) % 8 == 0 && k > 0.08 && k < 0.95) col = groove;
+                if (k > 0.85 && (y + x) % 5 == 0) col = groove;
+                p.dot(x, y, col);
+            }
+        }
+        // Knots and a patch of moss on the shady side.
+        for (int[] kn : new int[][]{{TRUNK_X - 14, 100}, {TRUNK_X + 12, 168}}) {
+            p.blob(kn[0], kn[1], 5, 4, OUT);
+            p.blob(kn[0], kn[1], 4, 3, dark);
+            p.blob(kn[0] - 1, kn[1] - 1, 2, 1.5, groove);
+        }
+        java.util.Random r = new java.util.Random(5);
+        for (int i = 0; i < 60; i++) {
+            int mx = TRUNK_X + 14 + r.nextInt(14), my = 150 + r.nextInt(46);
+            p.dot(mx, my, i % 3 == 0 ? CampusArt.LEAF_LIGHT : CampusArt.LEAF);
+        }
+        // Cracks in the roof around the roots.
+        for (int i = -1; i <= 1; i += 2)
+            for (int k = 0; k < 18; k++) p.dot(TRUNK_X + i * (64 + k * 2), ART_H - 2 - (k % 3 == 0 ? 1 : 0), OUT);
+        p.done();
+        return img;
+    }
+
+    private static java.awt.image.BufferedImage canopy(int outline, int dark, int mid, int light, int hi) {
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(ART_W, 140, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        CampusArt.P p = new CampusArt.P(img);
+        double[][] blobs = {{70, 72, 44, 32}, {122, 46, 52, 38}, {180, 54, 48, 34}, {228, 82, 30, 26}, {38, 102, 32, 22},
+            {100, 98, 48, 28}, {168, 100, 50, 28}, {140, 72, 58, 38}, {214, 112, 26, 16}};
+        java.util.List<double[]> bumps = new java.util.ArrayList<>();
+        for (double[] b : blobs)
+            for (double a = 0; a < Math.PI * 2; a += 0.45) bumps.add(new double[]{b[0] + Math.cos(a) * b[2] * 0.92, b[1] + Math.sin(a) * b[3] * 0.92, 6});
+        for (double[] b : blobs) p.blob(b[0], b[1], b[2] + 2, b[3] + 2, outline);
+        for (double[] m : bumps) p.blob(m[0], m[1], m[2] + 2, m[2] + 2, outline);
+        for (double[] m : bumps) p.shadedBlob(m[0], m[1], m[2], m[2], dark, mid, light);
+        for (double[] b : blobs) p.shadedBlob(b[0], b[1], b[2], b[3], dark, mid, light);
+        // Leaf clusters: lighter tufts on the upper left of each mass, darker ones underneath.
+        java.util.Random r = new java.util.Random(7);
+        for (int i = 0; i < 520; i++) {
+            int lx = 4 + r.nextInt(ART_W - 8), ly = 4 + r.nextInt(132);
+            int under = img.getRGB(lx, ly);
+            if ((under >>> 24) == 0 || (under & 0xFFFFFF) == outline) continue;
+            boolean top = (img.getRGB(lx, Math.max(0, ly - 6)) >>> 24) == 0 || ly < 50;
+            int col = top ? (r.nextInt(3) == 0 ? hi : light) : (r.nextBoolean() ? dark : mid);
+            p.rect(lx, ly, 3, 2, col);
+            p.dot(lx + 1, ly - 1, col);
+        }
+        // A darker rim along the underside where the leaves shade themselves.
+        for (int x = 0; x < ART_W; x++)
+            for (int y = 139; y > 0; y--) {
+                int c = img.getRGB(x, y);
+                if ((c >>> 24) == 0) continue;
+                if ((c & 0xFFFFFF) == outline) continue;
+                for (int k = 0; k < 3 && y - k > 0; k++) if ((img.getRGB(x, y - k) & 0xFFFFFF) != outline) img.setRGB(x, y - k, 0xFF000000 | dark);
+                break;
+            }
+        p.done();
+        return img;
+    }
+
+    private static java.awt.image.BufferedImage brighten(java.awt.image.BufferedImage src) {
+        java.awt.image.BufferedImage out = new java.awt.image.BufferedImage(src.getWidth(), src.getHeight(), java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < src.getHeight(); y++)
+            for (int x = 0; x < src.getWidth(); x++) {
+                int c = src.getRGB(x, y);
+                if ((c >>> 24) == 0) continue;
+                out.setRGB(x, y, 0xFF000000 | CampusArt.lerp(c & 0xFFFFFF, 0xFFF0D0, 0.3));
+            }
+        return out;
+    }
+
+    // One art pixel block on screen.
+    private static void px(Graphics2D g, int left, int top, double ax, double ay, int w, int h, int rgb) {
+        g.setColor(new Color(rgb));
+        g.fillRect(left + (int) Math.round(ax * 2), top + (int) Math.round(ay * 2), w * 2, h * 2);
+    }
+
+    private void drawTree(Graphics2D g, double cameraX, double clock) {
+        buildArt();
+        double shake = phaseShift > 0 || dying >= 0 ? Math.sin(clock * 60) * 3 : 0;
+        int left = (int) Math.round(x - TRUNK_X * 2 - cameraX + shake), top = (int) Level.GROUND_Y - ART_H * 2;
+        g.drawImage(flashing() ? trunkFlash : trunkArt, left, top, ART_W * 2, ART_H * 2, null);
+        drawFace(g, left, top, clock);
+        // The canopy sways (more in the autumn wind), apples bob with it.
+        double sway = Math.sin(clock * 1.3) * 1.5 + (phase == 3 ? Math.sin(clock * 6) * 1.5 : 0);
+        int cl = left + (int) Math.round(sway * 2);
+        g.drawImage(phase == 3 ? canopyAutumn : canopyGreen, cl, top, ART_W * 2, 280, null);
+        for (int i = 0; i < APPLES.length; i++) {
+            double ay = APPLES[i][1] + Math.sin(clock * 2 + i) * 0.8;
+            drawPixelApple(g, cl, top, APPLES[i][0], ay);
+        }
+        // A wooden plaque hanging under the canopy.
+        int sx = left + 196 * 2, sy = top + 126 * 2;
+        g.setColor(new Color(0x5C636C));
+        g.drawLine(sx + 8, sy - 20, sx + 8, sy);
+        g.drawLine(sx + 72, sy - 20, sx + 72, sy);
+        g.setColor(new Color(OUT));
+        g.fillRect(sx - 2, sy - 2, 84, 26);
+        g.setColor(new Color(0xB98352));
+        g.fillRect(sx, sy, 80, 22);
+        g.setColor(new Color(0x8A5A34));
+        g.fillRect(sx, sy + 18, 80, 4);
+        Fonts.outlined(g, "F = G·mM/r²", Fonts.f12, sx + 40, sy + 10, 0xFFF2D0, 0x5A3A24);
+        // Autumn: leaves blowing off the tree.
+        if (phase == 3) {
+            for (int i = 0; i < 14; i++) {
+                double k = (clock * 0.35 + i * 0.27) % 1;
+                double lx = left + (30 + (i * 37) % 220) * 2 - k * 260 + Math.sin(clock * 3 + i) * 10, ly = top + 120 + k * 280;
+                px(g, (int) lx, (int) ly, 0, 0, 3, 2, i % 2 == 0 ? 0xE89A32 : 0xC9701E);
+                px(g, (int) lx, (int) ly, 1, -1, 1, 1, 0x8A3E12);
+            }
+        }
+    }
+
+    private static void drawPixelApple(Graphics2D g, int left, int top, double ax, double ay) {
+        String[] rows = {"...sl..", "..sll..", ".rrrrr.", "rhhrrrd", "rhrrrrd", "rrrrrdd", ".rrrdd.", "..rdd.."};
+        for (int r = 0; r < rows.length; r++)
+            for (int c = 0; c < rows[r].length(); c++) {
+                char ch = rows[r].charAt(c);
+                if (ch == '.') continue;
+                int col = switch (ch) {
+                    case 's' -> 0x4A3424;
+                    case 'l' -> CampusArt.LEAF_LIGHT;
+                    case 'h' -> 0xFF9A8A;
+                    case 'd' -> 0x9E1520;
+                    default -> 0xD8262E;
+                };
+                px(g, left, top, ax - 3 + c, ay - 4 + r, 1, 1, col);
+            }
+    }
+
+    // The face carved in the bark: heavy brows, eyes that glow angrier phase by phase, splintered teeth.
+    private void drawFace(Graphics2D g, int left, int top, double clock) {
+        int cx = TRUNK_X, ey = 152;
+        boolean hurt = flashing();
+        // Brows: ridges of bark slanting down to the middle.
+        for (int i = 0; i < 12; i++) {
+            px(g, left, top, cx - 22 + i, ey - 9 + i / 3, 1, 3, OUT);
+            px(g, left, top, cx + 10 + i, ey - 6 - i / 3, 1, 3, OUT);
+            px(g, left, top, cx - 22 + i, ey - 10 + i / 3, 1, 1, 0x8C6A4C);
+            px(g, left, top, cx + 10 + i, ey - 7 - i / 3, 1, 1, 0x8C6A4C);
+        }
+        for (int s = -1; s <= 1; s += 2) {
+            int ex = cx + s * 12;
+            if (dying >= 0) {
+                for (int i = -3; i <= 3; i++) {
+                    px(g, left, top, ex + i, ey + i, 1, 1, OUT);
+                    px(g, left, top, ex + i, ey - i, 1, 1, OUT);
+                }
+                continue;
+            }
+            // Hollow socket.
+            for (int dy = -3; dy <= 3; dy++) {
+                int w = (int) Math.round(5.5 * Math.sqrt(1 - dy * dy / 12.0));
+                px(g, left, top, ex - w, ey + dy, w * 2 + 1, 1, OUT);
+            }
+            if (hurt) {
+                px(g, left, top, ex - 4, ey, 9, 1, 0xE8C9A0);
+                continue;
+            }
+            int glow = phase == 1 ? 0xFFF2C8 : phase == 2 ? 0xFFD84A : 0xFF5A3A;
+            int look = (int) Math.signum(Math.sin(clock * 0.7)) ;
+            px(g, left, top, ex - 2 + look, ey - 1, 4, 3, glow);
+            px(g, left, top, ex - 1 + look, ey - 1, 1, 1, 0xFFFFFF);
+            if (phase == 1) px(g, left, top, ex + look, ey, 2, 2, OUT);
+        }
+        // Mouth: a crack with splinter teeth, gaping when hurt.
+        int mh = hurt || dying >= 0 ? 7 : 4;
+        for (int dy = 0; dy < mh; dy++) {
+            int w = 11 - Math.abs(dy - mh / 2) * 2;
+            px(g, left, top, cx - w, ey + 16 + dy, w * 2 + 1, 1, OUT);
+        }
+        for (int i = -8; i <= 8; i += 4) {
+            px(g, left, top, cx + i, ey + 16, 2, 2, 0xD8B48A);
+            px(g, left, top, cx + i + 1, ey + 15 + mh, 1, 1, 0xD8B48A);
+        }
+    }
     private void drawPaper(Graphics2D g, double cameraX, double clock) {
         int cx = (int) (x - cameraX), top = 110, bottom = (int) Level.GROUND_Y;
         Graphics2D p = (Graphics2D) g.create();

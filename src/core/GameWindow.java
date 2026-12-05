@@ -32,6 +32,33 @@ final class GameWindow extends JFrame {
             }
         });
         bindViewKey(KeyEvent.VK_F11, this::toggleFullScreen);
+        setIconImages(icons());
+    }
+
+    // The game's icon for the title bar and taskbar, drawn like the exe's (tools/MakeIcon.java):
+    // the hero's head on a HUST-red rounded square.
+    private static java.util.List<java.awt.Image> icons() {
+        java.util.List<java.awt.Image> out = new java.util.ArrayList<>();
+        java.awt.image.BufferedImage sheet = GameAssets.load("hero/hust-p1.png");
+        if (sheet == null) return out;
+        java.awt.image.BufferedImage head = sheet.getSubimage(4 * 64 + 8, 128 + 40, 48, 48);
+        for (int s : new int[]{16, 24, 32, 48, 64, 128, 256}) {
+            java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(s, s, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            java.awt.Graphics2D g = img.createGraphics();
+            g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(new java.awt.Color(0x14161C));
+            g.fillRoundRect(0, 0, s, s, s / 4, s / 4);
+            g.setColor(new java.awt.Color(0xCD1628));
+            int b = Math.max(1, s / 32);
+            g.fillRoundRect(b, b, s - 2 * b, s - 2 * b, s / 4, s / 4);
+            g.setColor(new java.awt.Color(0xF3C309));
+            g.fillRect(b, s - s / 6, s - 2 * b, s / 16);
+            g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            g.drawImage(head, s / 16, s / 16, s - s / 8, s - s / 8, null);
+            g.dispose();
+            out.add(img);
+        }
+        return out;
     }
 
     void showGame(boolean fullScreen) {

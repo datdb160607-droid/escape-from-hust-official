@@ -169,6 +169,7 @@ final class App {
     void startLevel1() {
         LevelScreen level = new LevelScreen(assets, Level1.build(), save.loadout, panel::fps);
         level.setEasy(save.easy);
+        level.hero().setDevHealth(save.devMode);
         level.setTalent(save.talentOn());
         level.setHooks(hooksFor(LEVEL_1, level), save.coinsTaken(LEVEL_1), controls());
         go(level);
@@ -177,14 +178,26 @@ final class App {
     void startLevel3() {
         LevelScreen level = new LevelScreen(assets, Level3.build(), save.loadout, panel::fps);
         level.setEasy(save.easy);
+        level.hero().setDevHealth(save.devMode);
         level.setTalent(save.talentOn());
         level.setHooks(hooksFor(LEVEL_3, level), save.coinsTaken(LEVEL_3), controls());
         go(level);
     }
 
+    // Dev setting: straight to a level's final boss, with the current loadout.
+    void startBoss(int levelId) {
+        double arena = switch (levelId) {
+            case LEVEL_2 -> { startLevel2(); yield Level2.ARENA_LEFT; }
+            case LEVEL_3 -> { startLevel3(); yield Level3.ARENA_LEFT; }
+            default -> { startLevel1(); yield Level1.ARENA_LEFT; }
+        };
+        if (panel.screen() instanceof LevelScreen level) level.teleport(arena - 100);
+    }
+
     void startLevel2() {
         LevelScreen level = new LevelScreen(assets, Level2.build(), save.loadout, panel::fps);
         level.setEasy(save.easy);
+        level.hero().setDevHealth(save.devMode);
         level.setTalent(save.talentOn());
         level.setHooks(hooksFor(LEVEL_2, level), save.coinsTaken(LEVEL_2), controls());
         go(level);
@@ -239,6 +252,7 @@ final class App {
     void startGoatFight() {
         LevelScreen fight = new LevelScreen(assets, GoatRoom.build(), save.loadout, panel::fps);
         fight.setEasy(save.easy);
+        fight.hero().setDevHealth(save.devMode);
         fight.setTalent(save.talentOn());
         fight.setHooks(new LevelHooks() {
             @Override public void sound(Audio.Sfx sfx) { audio.play(sfx); }

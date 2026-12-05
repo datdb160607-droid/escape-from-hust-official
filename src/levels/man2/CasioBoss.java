@@ -193,11 +193,15 @@ final class CasioBoss extends Entity {
         spawn(world, new GraphLaser(arenaLeft, kind, world.hero().x));
     }
 
+    // Low and high letters alternate, and each drop swaps which letters are high.
+    private int errorDrops;
+
     private void errorLetters(World world) {
         String word = "ERROR";
+        int flip = errorDrops++ % 2;
         for (int i = 0; i < word.length(); i++) {
             double lx = arenaLeft + 90 + i * 140 + random.nextInt(30);
-            spawn(world, new ErrorLetter(lx, String.valueOf(word.charAt(i)), i * 0.25, Level.LOW_Y - 40 * (i % 2)));
+            spawn(world, new ErrorLetter(lx, String.valueOf(word.charAt(i)), i * 0.25, Level.LOW_Y - 40 * ((i + flip) % 2)));
         }
     }
 
@@ -561,7 +565,7 @@ final class CasioBoss extends Entity {
         void update(double dt, World world) {
             super.update(dt, world);
             age += dt;
-            x += toward(world) * 170 * dt;
+            x += toward(world) * 102 * dt;
             applyGravity(dt, world);
         }
 

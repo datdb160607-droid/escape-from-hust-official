@@ -89,7 +89,7 @@ final class Shot {
         return s;
     }
 
-    static Shot[] special(Weapon weapon, boolean powered, double x, double y, double dx, double dy) {
+    static Shot[] special(Weapon weapon, boolean powered, double x, double y, double dx, double dy, int gs) {
         switch (weapon) {
             case PLUS -> {
                 Shot s = new Shot(Kind.BIG_PLUS, weapon, true, powered, x, y);
@@ -110,7 +110,7 @@ final class Shot {
                     Shot s = new Shot(Kind.BOMB, weapon, true, powered, x, y);
                     double spread = count == 1 ? 0 : i / (double) (count - 1);
                     s.vx = facing * (300 + spread * 380);
-                    s.vy = -520 - (i % 2) * 140 + dy * 300;
+                    s.vy = gs * (-520 - (i % 2) * 140) + dy * 300;
                     s.radius = 12;
                     // Dealt once, by the blast (a direct hit no longer counts twice).
                     // 3 small bombs = 1.5x a small big-plus; 8 powered bombs = 1.3x a powered big-plus.
@@ -155,8 +155,10 @@ final class Shot {
                 double facing = dx >= 0 ? 1 : -1;
                 Shot[] rain = new Shot[14];
                 for (int i = 0; i < 14; i++) {
-                    Shot s = new Shot(Kind.SIGMA_RAIN, weapon, true, true, x + facing * (90 + i * 50), -40 - (i % 4) * 70);
-                    s.vy = 950;
+                    double drop = -40 - (i % 4) * 70;
+                    Shot s = new Shot(Kind.SIGMA_RAIN, weapon, true, true, x + facing * (90 + i * 50),
+                        gs > 0 ? drop : Screen.HEIGHT - drop);
+                    s.vy = 950 * gs;      // upside down it rains up toward the ceiling
                     s.radius = 14;
                     s.damage = 11;
                     s.life = 2.0;
@@ -192,7 +194,7 @@ final class Shot {
             case PLUS, TIMES, BIG_PLUS, SIGMA -> move(dt);
             case SIGMA_RAIN -> {
                 move(dt);
-                if (y >= Level.GROUND_Y - 4) {
+                if (vy > 0 ? y >= Level.GROUND_Y - 4 : hitsCeiling(world, 4)) {
                     world.effect(Effect.Kind.HIT, x, y);
                     dead = true;
                 }
@@ -219,9 +221,10 @@ final class Shot {
                 move(dt);
             }
             case BOMB -> {
-                vy += 1400 * dt;
+                boolean flipped = world.level().flippedAt(x);
+                vy += (flipped ? -1400 : 1400) * dt;
                 move(dt);
-                if (y >= Level.GROUND_Y - 6) explode(world);
+                if (flipped ? hitsCeiling(world, 6) : y >= Level.GROUND_Y - 6) explode(world);
             }
             case ZONE -> {
                 if (homing == null || homing.dead) homing = nearestTarget(world, 1100, false);
@@ -241,7 +244,7 @@ final class Shot {
                 angle += dt * (powered ? 4.2 : 5.5);
                 double r = powered ? 112 : 72;
                 x = h.x + Math.cos(angle) * r;
-                y = h.y - Hero.HEIGHT / 2 + Math.sin(angle) * r;
+                y = h.y - h.gravity() * Hero.HEIGHT / 2 + Math.sin(angle) * r;
                 // Shield: erase enemy bullets it touches.
                 for (Entity e : world.entities()) {
                     if (e.erasable && !e.dead && e.overlapsCircle(x, y, radius + 6)) {
@@ -252,6 +255,14 @@ final class Shot {
             }
         }
         if (y > Screen.HEIGHT + 80 || y < -200) dead = true;
+    }
+
+    // Reached the underside of a ceiling the hero can stand on upside down.
+    private boolean hitsCeiling(World world, double margin) {
+        for (Level.Platform c : world.level().ceilings) {
+            if (c.under(x, 0) && y <= c.y() + margin && y >= c.y() - 60) return true;
+        }
+        return false;
     }
 
     private void move(double dt) {

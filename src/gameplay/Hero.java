@@ -277,7 +277,7 @@ final class Hero {
         }
         double len = Math.hypot(ax, ay);
         aimX = ax / len;
-        aimY = ay / len;
+        aimY = ay / len * gs;      // up and down are the hero's own, so upside down they swap on screen
     }
 
     double muzzleX() {
@@ -305,8 +305,8 @@ final class Hero {
         boolean powered = cards >= cost;
         cards -= powered ? cost : 1;
         double dx = aimX, dy = aimY;
-        if (grounded && dy > 0) dy = 0;
-        for (Shot s : Shot.special(weapon(), powered, muzzleX(), muzzleY(), dx, dy)) world.addShot(s);
+        if (grounded && dy * gs > 0) dy = 0;
+        for (Shot s : Shot.special(weapon(), powered, muzzleX(), muzzleY(), dx, dy, gs)) world.addShot(s);
         specialTimer = powered ? 0.5 : 0.28;
         specialThisTick = true;
         cardsUsed += powered ? cost : 1;
@@ -488,7 +488,16 @@ final class Hero {
     }
 
     int maxHealth() {
-        return loadout.passive().maxHealth();
+        return devHealth ? DEV_HEALTH : loadout.passive().maxHealth();
+    }
+
+    // Dev setting: a hundred hearts for testing.
+    static final int DEV_HEALTH = 100;
+    private boolean devHealth;
+
+    void setDevHealth(boolean on) {
+        devHealth = on;
+        health = maxHealth();
     }
 
     double damageScale() {

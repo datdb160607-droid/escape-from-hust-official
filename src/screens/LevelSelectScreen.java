@@ -39,7 +39,10 @@ final class LevelSelectScreen implements Screen {
             items.add("Vào thi");
         }
         items.add(level);
-        if (app.save.devMode) items.add("Thử kết ẩn (dev)");
+        if (app.save.devMode) {
+            items.add("Đánh boss cuối (dev)");
+            items.add("Thử kết ẩn (dev)");
+        }
         items.add("Quay lại");
         return items.toArray(new String[0]);
     }
@@ -90,7 +93,7 @@ final class LevelSelectScreen implements Screen {
         boolean toggle = item.startsWith("Độ khó") && (controls.pressed(Controls.Action.LEFT) || controls.pressed(Controls.Action.RIGHT));
         if (controls.confirm() || toggle) {
             app.sound(Audio.Sfx.MENU_SELECT);
-            if (item.startsWith("Vào thi") && app.save.pickedLockedTalent()) {
+            if ((item.startsWith("Vào thi") || item.startsWith("Đánh boss")) && app.save.pickedLockedTalent()) {
                 app.sound(Audio.Sfx.HURT);
                 lockedNote = 2.0;
             } else if (item.startsWith("Vào thi")) {
@@ -108,6 +111,8 @@ final class LevelSelectScreen implements Screen {
             } else if (item.startsWith("Độ khó")) {
                 cycleDifficulty(controls.pressed(Controls.Action.LEFT) ? -1 : 1);
                 app.save.write();
+            } else if (item.startsWith("Đánh boss")) {
+                app.startBoss(popupCard + 1);
             } else if (item.startsWith("Thử kết ẩn")) {
                 app.callDad(popupCard + 1);
             } else {
@@ -266,7 +271,7 @@ final class LevelSelectScreen implements Screen {
         Ui.board(g, 240, 100, 480, 370);
         Fonts.outlined(g, "Màn " + (popupCard + 1) + " · " + App.levelName(popupCard + 1), Fonts.f24, Screen.WIDTH / 2.0, 128, Ui.GOLD, Ui.INK);
         String[] items = popupItems();
-        Ui.menu(g, items, popupIndex, Screen.WIDTH / 2, 184, 40, clock);
+        Ui.menu(g, items, popupIndex, Screen.WIDTH / 2, 180, items.length > 5 ? 36 : 40, clock);
         // What the highlighted difficulty means, at the bottom of the board.
         boolean onDifficulty = items[popupIndex].startsWith("Độ khó");
         if (lockedNote > 0) {
@@ -274,11 +279,11 @@ final class LevelSelectScreen implements Screen {
             Fonts.outlined(g, "Qua cả 3 màn ở mức Khó để mở.", Fonts.f12, Screen.WIDTH / 2.0, 428, Ui.CHALK, Ui.INK);
         } else if (onDifficulty) {
             g.setColor(new Color(0x2A4634));
-            g.fillRect(256, 376, 448, 2);
+            g.fillRect(256, 384, 448, 2);
             String[] lines = difficultyNote();
             for (int i = 0; i < lines.length; i++) {
                 int rgb = lines[i].startsWith("Khóa") ? 0xFF8A8A : Ui.CHALK;
-                Fonts.outlined(g, lines[i], Fonts.f12, Screen.WIDTH / 2.0, 396 + i * 20, rgb, Ui.INK);
+                Fonts.outlined(g, lines[i], Fonts.f12, Screen.WIDTH / 2.0, 404 + i * 20, rgb, Ui.INK);
             }
         }
         if (app.shopGuide == 3 || app.shopGuide == 4) Ui.subtitle(g, "Chọn \"Vào thi\" rồi chọn trang bị", clock);
