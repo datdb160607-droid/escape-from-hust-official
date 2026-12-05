@@ -180,7 +180,7 @@ final class BossTV extends Entity {
             }
             case 3 -> {
                 switch (step % 3) {
-                    case 0 -> { scanBeam(world, 2); attackTimer = 3.4; }
+                    case 0 -> { lasers(world); attackTimer = 4.0; }
                     case 1 -> { spawn(world, new Cursor(arenaLeft + 60, 80)); attackTimer = 4.6; }
                     default -> { vanish404(world); attackTimer = 3.6; }
                 }
@@ -265,10 +265,28 @@ final class BossTV extends Entity {
                 spawn(world, new StackColumn(left + slot * (s + 0.5), slot / 2 - 4, wave * StackColumn.NEXT_WAVE));
     }
 
-    private void scanBeam(World world, int count) {
-        for (int i = 0; i < count; i++) {
-            boolean low = random.nextBoolean();
-            spawn(world, new ScanBeam(arenaLeft, tvLeft, low, i * 1.6));
+    // Four kinds of laser, heights in units above the floor (standing 84, ducking 46, a jump
+    // lifts the feet about 115, a double jump about 190):
+    //   0 foot laser: jump.  1 foot + waist lasers: double jump.  2 thick high laser: duck or
+    //   double jump.  3 foot + ceiling lasers: one jump only, a double jump hits the top one.
+    private int laserStep;
+
+    private void lasers(World world) {
+        for (int i = 0; i < 2; i++) {
+            int kind = (laserStep++ + random.nextInt(2)) % 4;
+            double delay = i * 1.9;
+            switch (kind) {
+                case 0 -> spawn(world, new ScanBeam(arenaLeft, tvLeft, 0, 24, delay, "NHẢY!"));
+                case 1 -> {
+                    spawn(world, new ScanBeam(arenaLeft, tvLeft, 0, 24, delay, "NHẢY ĐÔI!"));
+                    spawn(world, new ScanBeam(arenaLeft, tvLeft, 95, 120, delay, null));
+                }
+                case 2 -> spawn(world, new ScanBeam(arenaLeft, tvLeft, 52, 125, delay, "CÚI hoặc NHẢY ĐÔI!"));
+                default -> {
+                    spawn(world, new ScanBeam(arenaLeft, tvLeft, 0, 24, delay, "NHẢY 1 LẦN!"));
+                    spawn(world, new ScanBeam(arenaLeft, tvLeft, 215, 240, delay, null));
+                }
+            }
         }
     }
 
@@ -953,34 +971,52 @@ final class BossTV extends Entity {
     static final class ScanBeam extends Entity {
         private double delay;
         private double t;
+        private final double active;
+        private final String hint;
         private static final double WARN = 0.9, ACTIVE = 0.5;
 
         ScanBeam(double arenaLeft, double rightEdge, boolean low, double delay) {
             super((arenaLeft + rightEdge) / 2, low ? Level.GROUND_Y - 26 : Level.GROUND_Y - 112,
                 (rightEdge - arenaLeft) / 2, 12);
             this.delay = delay;
+            this.active = ACTIVE;
+            this.hint = null;
+        }
+
+        // A beam between two heights above the floor, with a hint shown while it warns.
+        ScanBeam(double arenaLeft, double rightEdge, double bottom, double top, double delay, String hint) {
+            super((arenaLeft + rightEdge) / 2, Level.GROUND_Y - (bottom + top) / 2, (rightEdge - arenaLeft) / 2, (top - bottom) / 2);
+            this.delay = delay;
+            this.active = 0.4;
+            this.hint = hint;
         }
 
         @Override
         void update(double dt, World world) {
             if (delay > 0) { delay -= dt; return; }
             t += dt;
-            harmful = t >= WARN && t < WARN + ACTIVE;
-            if (t >= WARN + ACTIVE) dead = true;
+            harmful = t >= WARN && t < WARN + active;
+            if (t >= WARN + active) dead = true;
         }
 
         @Override
         void render(Graphics2D g, double cameraX, double clock) {
             if (delay > 0) return;
             int l = (int) Math.round(x - halfWidth - cameraX), w = (int) (halfWidth * 2), cy = (int) Math.round(y);
+            int half = (int) halfHeight;
             if (t < WARN) {
+                // Dotted lines along both edges of the coming beam.
                 g.setColor(new Color((int) (t * 14) % 2 == 0 ? 0x7FB2FF : 0xFFFFFF));
-                for (int px = l; px < l + w; px += 16) g.fillRect(px, cy - 1, 10, 2);
+                for (int px = l; px < l + w; px += 16) {
+                    g.fillRect(px, cy - half, 10, 2);
+                    g.fillRect(px, cy + half - 2, 10, 2);
+                }
+                if (hint != null) Fonts.outlined(g, hint, Fonts.f24, l + w / 2.0, 150, 0xFFE066, INK);
             } else {
                 g.setColor(new Color(0x7FB2FF));
-                g.fillRect(l, cy - 12, w, 24);
+                g.fillRect(l, cy - half, w, half * 2);
                 g.setColor(Color.WHITE);
-                g.fillRect(l, cy - 4, w, 8);
+                g.fillRect(l, cy - Math.max(2, half / 3), w, Math.max(4, half * 2 / 3));
             }
         }
     }
@@ -988,13 +1024,12 @@ final class BossTV extends Entity {
     // A giant mouse pointer: drifts after the hero and now and then "clicks" (lunges)
     static final class Cursor extends Entity {
         private double t;
-        private double clickTimer = 1.6;
+        private double clickTimer = 1.1;
         private double lungeX, lungeY, lunge;
 
         Cursor(double x, double y) {
             super(x, y, 22, 30);
             shootable = true;
-            harmful = true;
             health = 18;
         }
 
@@ -1003,6 +1038,7 @@ final class BossTV extends Entity {
             super.update(dt, world);
             t += dt;
             Hero h = world.hero();
+            harmful = lunge > 0;          // it only hurts while clicking
             if (lunge > 0) {
                 lunge -= dt;
                 x += lungeX * dt;
@@ -1016,7 +1052,7 @@ final class BossTV extends Entity {
                     lungeX = Math.cos(a) * 560;
                     lungeY = Math.sin(a) * 560;
                     lunge = 0.3;
-                    clickTimer = 1.8;
+                    clickTimer = 1.2;
                 }
             }
             if (t > 7) dead = true;
