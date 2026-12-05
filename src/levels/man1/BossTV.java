@@ -174,7 +174,7 @@ final class BossTV extends Entity {
             case 2 -> {
                 switch (step % 3) {
                     case 0 -> { errorWindows(world); attackTimer = 3.2; }
-                    case 1 -> { infiniteLoop(world); attackTimer = 5.2; }
+                    case 1 -> { infiniteLoop(world); attackTimer = 1.8 + 3 * LoopBit.BEAT + 1.0; }
                     default -> { stackOverflow(world); attackTimer = 3.4; }
                 }
             }
@@ -847,12 +847,13 @@ final class BossTV extends Entity {
 
     // One bit of the infinite loop: orbits the screen, then shoots out at the hero
     static final class LoopBit extends Entity {
-        static final double BEAT = 0.9;          // seconds between the pairs
+        static final double BEAT = 2.0;          // seconds between the pairs
         private final double cx, cy;
         private final int index;
         private double t;
         private double vx, vy;
         private boolean launched;
+        private double flying;
 
         LoopBit(double cx, double cy, int index, boolean pink) {
             super(cx, cy, 13, 15);
@@ -882,7 +883,8 @@ final class BossTV extends Entity {
             } else {
                 x += vx * dt;
                 y += vy * dt;
-                if (t > 8 || y > Screen.HEIGHT + 40 || y < -40) dead = true;
+                flying += dt;
+                if (flying > 6 || y > Screen.HEIGHT + 40 || y < -40) dead = true;
             }
         }
 
