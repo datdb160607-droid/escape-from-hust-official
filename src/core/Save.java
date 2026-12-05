@@ -70,6 +70,15 @@ final class Save {
         return talent && !easy && talentUnlocked();
     }
 
+    // What the difficulty picker shows: Lớp tài năng can be picked while locked, marked as such.
+    String difficultyPick() {
+        return easy ? "Thường" : talent ? (talentUnlocked() ? "Lớp tài năng" : "Lớp tài năng (khóa)") : "Khó";
+    }
+
+    boolean pickedLockedTalent() {
+        return talent && !easy && !talentUnlocked();
+    }
+
     String difficultyName() {
         return easy ? "Thường" : talentOn() ? "Lớp tài năng" : "Khó";
     }

@@ -82,10 +82,12 @@ final class Ui {
             int y = top + i * spacing;
             boolean on = i == selected;
             if (on) {
+                // Long items push the highlight and the pointer outwards.
+                int half = Math.max(170, g.getFontMetrics(Fonts.f24).stringWidth(items[i]) / 2 + 40);
                 g.setColor(new Color(255, 255, 255, 30));
-                g.fillRect(cx - 170, y - 22, 340, 36);
+                g.fillRect(cx - half, y - 22, half * 2, 36);
                 int bob = (int) (Math.sin(clock * 8) * 3);
-                pointer(g, cx - 150 + bob, y - 4, GOLD);
+                pointer(g, cx - half + 20 + bob, y - 4, GOLD);
             }
             Fonts.outlined(g, items[i], Fonts.f24, cx, y - 6, on ? GOLD : CHALK, INK);
         }

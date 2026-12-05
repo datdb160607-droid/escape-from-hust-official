@@ -30,7 +30,7 @@ final class LevelSelectScreen implements Screen {
     private int popupCard;
 
     private String[] popupItems() {
-        String level = "Độ khó: " + app.save.difficultyName();
+        String level = "Độ khó: " + app.save.difficultyPick();
         java.util.List<String> items = new java.util.ArrayList<>();
         if (popupCard == 0) {
             items.add(app.save.tutorialDone ? "Vào thi" : "Vào thi (học Hướng dẫn trước)");
@@ -78,16 +78,22 @@ final class LevelSelectScreen implements Screen {
         }
     }
 
+    private double lockedNote;      // "not unlocked yet" message after trying to enter
+
     private void updatePopup(Controls controls) {
+        lockedNote = Math.max(0, lockedNote - 1 / 60.0);
         String[] items = popupItems();
         int n = items.length;
-        if (controls.pressed(Controls.Action.UP)) { popupIndex = (popupIndex + n - 1) % n; app.sound(Audio.Sfx.MENU_MOVE); }
-        if (controls.pressed(Controls.Action.DOWN)) { popupIndex = (popupIndex + 1) % n; app.sound(Audio.Sfx.MENU_MOVE); }
+        if (controls.pressed(Controls.Action.UP)) { popupIndex = (popupIndex + n - 1) % n; app.sound(Audio.Sfx.MENU_MOVE); lockedNote = 0; }
+        if (controls.pressed(Controls.Action.DOWN)) { popupIndex = (popupIndex + 1) % n; app.sound(Audio.Sfx.MENU_MOVE); lockedNote = 0; }
         String item = items[popupIndex];
         boolean toggle = item.startsWith("Độ khó") && (controls.pressed(Controls.Action.LEFT) || controls.pressed(Controls.Action.RIGHT));
         if (controls.confirm() || toggle) {
             app.sound(Audio.Sfx.MENU_SELECT);
-            if (item.startsWith("Vào thi")) {
+            if (item.startsWith("Vào thi") && app.save.pickedLockedTalent()) {
+                app.sound(Audio.Sfx.HURT);
+                lockedNote = 2.0;
+            } else if (item.startsWith("Vào thi")) {
                 if (popupCard == 2) {
                     app.showLoadout(app::enterLevel3);
                 } else if (popupCard == 1) {
@@ -111,11 +117,10 @@ final class LevelSelectScreen implements Screen {
             popup = false;
         }
     }
-    // Thường, Khó, then Lớp tài năng once it is unlocked.
+    // Thường, Khó, Lớp tài năng (shown locked until all three levels are cleared on Khó).
     private void cycleDifficulty(int dir) {
-        int n = app.save.talentUnlocked() ? 3 : 2;
-        int now = app.save.easy ? 0 : app.save.talentOn() ? 2 : 1;
-        int next = ((now + dir) % n + n) % n;
+        int now = app.save.easy ? 0 : app.save.talent ? 2 : 1;
+        int next = ((now + dir) % 3 + 3) % 3;
         app.save.easy = next == 0;
         app.save.talent = next == 2;
     }
@@ -131,7 +136,9 @@ final class LevelSelectScreen implements Screen {
         g.fillRect(106, 26, 6, 18);
         g.fillRect(100, 32, 18, 6);
         Fonts.outlined(g, "Điểm cộng: " + app.save.wallet(), Fonts.f24, 210, 34, 0x2A2D33, Ui.PAPER);
-        Fonts.outlined(g, "Độ khó: " + app.save.difficultyName(), Fonts.f24, 820, 34, app.save.talentOn() ? CampusArt.HUST_RED : 0x2A2D33, Ui.PAPER);
+        String pick = "Độ khó: " + app.save.difficultyPick().replace(" (khóa)", "");
+        double pickX = Math.min(820, Screen.WIDTH - 12 - g.getFontMetrics(Fonts.f24).stringWidth(pick) / 2.0);
+        Fonts.outlined(g, pick, Fonts.f24, pickX, 34, app.save.talentOn() ? CampusArt.HUST_RED : 0x2A2D33, Ui.PAPER);
 
         for (int i = 0; i < 3; i++) drawCard(g, i, 120 + i * 250, 86, 220, 290);
         drawVendingMachine(g, Screen.WIDTH / 2, 396, index == SHOP);
@@ -246,11 +253,34 @@ final class LevelSelectScreen implements Screen {
         Fonts.outlined(g, "CĂNG TIN", Fonts.f12, cx, top + 14, CampusArt.HUST_RED, 0xFFFFFF);
     }
 
+    private String[] difficultyNote() {
+        if (app.save.easy) return new String[]{"Thường: boss đủ phase nhưng ra đòn chậm hơn 15%,", "nhận thêm 20% sát thương. Lồng ngoặc của TV thấp hơn."};
+        if (!app.save.talent) return new String[]{"Khó: đúng như thiết kế gốc của game."};
+        String[] about = {"Lớp tài năng: boss trâu hơn 35%, nhanh hơn 10%,", "phase cuối mỗi boss có thêm một đòn đặc biệt."};
+        if (app.save.talentUnlocked()) return about;
+        return new String[]{about[0], about[1], "Khóa: qua cả 3 màn ở mức Khó để mở."};
+    }
+
     private void drawPopup(Graphics2D g) {
         Ui.dim(g, 0.45f);
-        Ui.board(g, 290, 150, 380, 250);
-        Fonts.outlined(g, "Màn " + (popupCard + 1) + " · " + App.levelName(popupCard + 1), Fonts.f24, Screen.WIDTH / 2.0, 178, Ui.GOLD, Ui.INK);
-        Ui.menu(g, popupItems(), popupIndex, Screen.WIDTH / 2, 236, 44, clock);
+        Ui.board(g, 240, 100, 480, 370);
+        Fonts.outlined(g, "Màn " + (popupCard + 1) + " · " + App.levelName(popupCard + 1), Fonts.f24, Screen.WIDTH / 2.0, 128, Ui.GOLD, Ui.INK);
+        String[] items = popupItems();
+        Ui.menu(g, items, popupIndex, Screen.WIDTH / 2, 184, 40, clock);
+        // What the highlighted difficulty means, at the bottom of the board.
+        boolean onDifficulty = items[popupIndex].startsWith("Độ khó");
+        if (lockedNote > 0) {
+            Fonts.outlined(g, "Lớp tài năng chưa mở khóa!", Fonts.f24, Screen.WIDTH / 2.0, 398, 0xFF6A6A, Ui.INK);
+            Fonts.outlined(g, "Qua cả 3 màn ở mức Khó để mở.", Fonts.f12, Screen.WIDTH / 2.0, 428, Ui.CHALK, Ui.INK);
+        } else if (onDifficulty) {
+            g.setColor(new Color(0x2A4634));
+            g.fillRect(256, 376, 448, 2);
+            String[] lines = difficultyNote();
+            for (int i = 0; i < lines.length; i++) {
+                int rgb = lines[i].startsWith("Khóa") ? 0xFF8A8A : Ui.CHALK;
+                Fonts.outlined(g, lines[i], Fonts.f12, Screen.WIDTH / 2.0, 396 + i * 20, rgb, Ui.INK);
+            }
+        }
         if (app.shopGuide == 3 || app.shopGuide == 4) Ui.subtitle(g, "Chọn \"Vào thi\" rồi chọn trang bị", clock);
     }
 }
