@@ -175,7 +175,7 @@ final class BossTV extends Entity {
                 switch (step % 3) {
                     case 0 -> { errorWindows(world); attackTimer = 3.2; }
                     case 1 -> { infiniteLoop(world); attackTimer = 1.8 + 3 * LoopBit.BEAT + 1.0; }
-                    default -> { stackOverflow(world); attackTimer = 3.4; }
+                    default -> { stackOverflow(world); attackTimer = 4.2; }
                 }
             }
             case 3 -> {
@@ -235,12 +235,15 @@ final class BossTV extends Entity {
         mouthOpen = 1;
     }
 
+    // Three windows in three of four slots across the floor: the empty slot is always safe.
     private void errorWindows(World world) {
-        double usable = tvLeft - arenaLeft - 200;
-        for (int i = 0; i < 3; i++) {
-            double wx = arenaLeft + 100 + usable * (i + random.nextDouble() * 0.6) / 3;
-            double stop = i % 2 == 0 ? Level.LOW_Y : Level.LOW_Y - 70;
-            spawn(world, new ErrorWindow(wx, stop, i * 0.45));
+        double left = arenaLeft + 20, slot = (tvLeft - 20 - left) / 4;
+        int empty = random.nextInt(4), n = 0;
+        for (int s = 0; s < 4; s++) {
+            if (s == empty) continue;
+            double stop = n % 2 == 0 ? Level.LOW_Y : Level.LOW_Y - 70;
+            spawn(world, new ErrorWindow(left + slot * (s + 0.5), stop, n * 0.45));
+            n++;
         }
     }
 
@@ -253,15 +256,13 @@ final class BossTV extends Entity {
         }
     }
 
+    // Two staggered waves of wide columns in six slots: stand between the first, then move over.
     private void stackOverflow(World world) {
-        int columns = 4;
-        double span = tvLeft - arenaLeft - 80;
-        boolean leftToRight = random.nextBoolean();
-        for (int i = 0; i < columns; i++) {
-            int k = leftToRight ? i : columns - 1 - i;
-            double cx = arenaLeft + 70 + span * (k + 0.5) / columns;
-            spawn(world, new StackColumn(cx, i * 0.4));
-        }
+        double left = arenaLeft + 20, slot = (tvLeft - 20 - left) / 6;
+        int first = random.nextInt(2);
+        for (int wave = 0; wave < 2; wave++)
+            for (int s = (first + wave) % 2; s < 6; s += 2)
+                spawn(world, new StackColumn(left + slot * (s + 0.5), slot / 2 - 4, wave * StackColumn.NEXT_WAVE));
     }
 
     private void scanBeam(World world, int count) {
@@ -902,10 +903,11 @@ final class BossTV extends Entity {
     static final class StackColumn extends Entity {
         private double delay;
         private double t;
-        private static final double WARN = 0.7, UP = 0.18, STAY = 0.6, DOWN = 0.3, HEIGHT = 150;
+        private static final double WARN = 0.9, UP = 0.18, STAY = 0.6, DOWN = 0.3, HEIGHT = 150;
+        static final double NEXT_WAVE = 1.7;        // the second wave's warning shows while the first is up
 
-        StackColumn(double x, double delay) {
-            super(x, Level.GROUND_Y + 100, 34, HEIGHT / 2);
+        StackColumn(double x, double halfWidth, double delay) {
+            super(x, Level.GROUND_Y + 100, halfWidth, HEIGHT / 2);
             this.delay = delay;
         }
 
@@ -931,16 +933,17 @@ final class BossTV extends Entity {
             if (t < WARN) {
                 boolean blink = (int) (t * 12) % 2 == 0;
                 g.setColor(new Color(blink ? 0xFF8A3A : 0xFFE066));
-                g.fillRect(cx - 34, (int) Level.GROUND_Y - 6, 68, 6);
+                int w = (int) halfWidth;
+                g.fillRect(cx - w, (int) Level.GROUND_Y - 6, w * 2, 6);
                 return;
             }
-            int top = (int) Math.round(y - halfHeight);
+            int top = (int) Math.round(y - halfHeight), w = (int) halfWidth;
             for (int by = top; by < Level.GROUND_Y; by += 30) {
                 int h = (int) Math.min(28, Level.GROUND_Y - by);
                 g.setColor(new Color(INK));
-                g.fillRect(cx - 34, by, 68, h);
+                g.fillRect(cx - w, by, w * 2, h);
                 g.setColor(new Color(0x6F5BD6));
-                g.fillRect(cx - 31, by + 2, 62, h - 4);
+                g.fillRect(cx - w + 3, by + 2, w * 2 - 6, h - 4);
                 if (h > 14) Fonts.outlined(g, "f()", Fonts.f12, cx, by + 12, 0xFFFFFF, INK);
             }
         }
