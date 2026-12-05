@@ -226,8 +226,8 @@ final class BossTV extends Entity {
         }
         // Always in the middle of the room, so the way out never runs into the TV.
         double center = (arenaLeft + 40 + tvLeft - 30) / 2;
-        spawn(world, new BracketWall(center, -1));
-        spawn(world, new BracketWall(center, 1));
+        spawn(world, new BracketWall(center, -1, world.easy()));
+        spawn(world, new BracketWall(center, 1, world.easy()));
     }
 
     private void bugs(World world, int count) {
@@ -571,15 +571,22 @@ final class BossTV extends Entity {
     static final class BracketWall extends Entity {
         static final double WARN = 1.3, FALL = 0.3, HOLD = 0.6, CLOSE_SPEED = 62, SNAP = 0.45, RISE = 0.5;
         static final double GAP = 440;
-        static final double HALF_HEIGHT = 105;      // top at GROUND_Y - 210: a double jump falls short, one parry clears it
+        // Khó: top at GROUND_Y - 236, two orbs to parry out. Thường: a little lower (210), one orb.
+        static final double HALF_HEIGHT = 118, EASY_HALF_HEIGHT = 105;
         private final double centerX, landX;
         private final int side;                      // -1 left "{", +1 right "}"
         private double t;
         private double snapTime = -1, riseTime = -1;
         private final List<Entity> orbs = new ArrayList<>();
+        private final boolean easy;
 
         BracketWall(double centerX, int side) {
-            super(centerX + side * GAP / 2, -260, 30, HALF_HEIGHT);
+            this(centerX, side, false);
+        }
+
+        BracketWall(double centerX, int side, boolean easy) {
+            super(centerX + side * GAP / 2, -260, 30, easy ? EASY_HALF_HEIGHT : HALF_HEIGHT);
+            this.easy = easy;
             this.centerX = centerX;
             this.side = side;
             this.landX = x;
@@ -619,8 +626,13 @@ final class BossTV extends Entity {
                 harmful = true;
                 if (t >= WARN + FALL + HOLD) {
                     if (side < 0 && orbs.isEmpty()) {
-                        // The way out: one orb a jump up; parry it, double jump over the top.
-                        orbs.add(new ParryOrb(centerX, Level.GROUND_Y - 200));
+                        // The way out. Khó: one orb a jump up, one higher above it. Thường: one orb near the top of a jump.
+                        if (easy) {
+                            orbs.add(new ParryOrb(centerX, Level.GROUND_Y - 200));
+                        } else {
+                            orbs.add(new ParryOrb(centerX, Level.GROUND_Y - 160));
+                            orbs.add(new ParryOrb(centerX, Level.GROUND_Y - 280));
+                        }
                         for (Entity orb : orbs) {
                             world.addEntity(orb);
                             world.effect(Effect.Kind.PARRY, orb.x, orb.y);
@@ -668,8 +680,8 @@ final class BossTV extends Entity {
             }
             if (y > -230) {
                 Graphics2D b = (Graphics2D) g.create();
-                b.translate(cx, y + 18);
-                b.scale(4.2, 6.4 * HALF_HEIGHT / 118);
+                b.translate(cx, y + (easy ? 18 : 6));
+                b.scale(4.2, easy ? 6.4 * EASY_HALF_HEIGHT / 118 : 7.6);
                 Fonts.outlined(b, side < 0 ? "{" : "}", Fonts.f36, 0, -2, closing() && (int) (clock * 6) % 2 == 0 ? 0xA8FFB8 : 0x5CFF7A, INK);
                 b.dispose();
             }
