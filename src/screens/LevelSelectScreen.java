@@ -30,7 +30,7 @@ final class LevelSelectScreen implements Screen {
     private int popupCard;
 
     private String[] popupItems() {
-        String level = "Độ khó: " + (app.save.easy ? "Dễ" : "Thường");
+        String level = "Độ khó: " + app.save.difficultyName();
         java.util.List<String> items = new java.util.ArrayList<>();
         if (popupCard == 0) {
             items.add(app.save.tutorialDone ? "Vào thi" : "Vào thi (học Hướng dẫn trước)");
@@ -100,7 +100,7 @@ final class LevelSelectScreen implements Screen {
             } else if (item.equals("Hướng dẫn")) {
                 app.startTutorial(false);
             } else if (item.startsWith("Độ khó")) {
-                app.save.easy = !app.save.easy;
+                cycleDifficulty(controls.pressed(Controls.Action.LEFT) ? -1 : 1);
                 app.save.write();
             } else if (item.startsWith("Thử kết ẩn")) {
                 app.callDad(popupCard + 1);
@@ -111,6 +111,15 @@ final class LevelSelectScreen implements Screen {
             popup = false;
         }
     }
+    // Thường, Khó, then Lớp tài năng once it is unlocked.
+    private void cycleDifficulty(int dir) {
+        int n = app.save.talentUnlocked() ? 3 : 2;
+        int now = app.save.easy ? 0 : app.save.talentOn() ? 2 : 1;
+        int next = ((now + dir) % n + n) % n;
+        app.save.easy = next == 0;
+        app.save.talent = next == 2;
+    }
+
     @Override
     public void render(Graphics2D g) {
         Ui.notebook(g, clock);
@@ -122,7 +131,7 @@ final class LevelSelectScreen implements Screen {
         g.fillRect(106, 26, 6, 18);
         g.fillRect(100, 32, 18, 6);
         Fonts.outlined(g, "Điểm cộng: " + app.save.wallet(), Fonts.f24, 210, 34, 0x2A2D33, Ui.PAPER);
-        Fonts.outlined(g, "Độ khó: " + (app.save.easy ? "Dễ" : "Thường"), Fonts.f24, 820, 34, 0x2A2D33, Ui.PAPER);
+        Fonts.outlined(g, "Độ khó: " + app.save.difficultyName(), Fonts.f24, 820, 34, app.save.talentOn() ? CampusArt.HUST_RED : 0x2A2D33, Ui.PAPER);
 
         for (int i = 0; i < 3; i++) drawCard(g, i, 120 + i * 250, 86, 220, 290);
         drawVendingMachine(g, Screen.WIDTH / 2, 396, index == SHOP);

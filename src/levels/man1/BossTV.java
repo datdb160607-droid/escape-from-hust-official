@@ -38,6 +38,7 @@ final class BossTV extends Entity {
     BossTV(double arenaLeft, double arenaRight) {
         // Hurtbox covers the TV and the case below it, so straight shots from the ground land.
         super(arenaRight - 170, (118 + Level.GROUND_Y) / 2, 150, (Level.GROUND_Y - 118) / 2);
+        boss = true; bossPart = true;
         this.arenaLeft = arenaLeft;
         this.arenaRight = arenaRight;
         tvLeft = x - 150;
@@ -128,7 +129,7 @@ final class BossTV extends Entity {
     void damage(double amount, World world) {
         if (!shootable) return;
         super.damage(amount, world);
-        // Dễ ends after phase 3; Thường plays "Format C:" down to zero.
+        // Thường ends after phase 3; Khó plays "Format C:" down to zero.
         double end = world.easy() ? PHASE_FLOOR[2] : 0;
         if (health <= end) {
             dead = false;              // play the breakdown before vanishing

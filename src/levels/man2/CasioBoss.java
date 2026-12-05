@@ -26,6 +26,7 @@ final class CasioBoss extends Entity {
 
     CasioBoss(double arenaLeft, double arenaRight) {
         super(arenaRight - 170, (110 + Level.GROUND_Y) / 2.0, 130, (Level.GROUND_Y - 110) / 2.0);
+        boss = true; bossPart = true;
         this.arenaLeft = arenaLeft;
         this.arenaRight = arenaRight;
         health = MAX_HEALTH;

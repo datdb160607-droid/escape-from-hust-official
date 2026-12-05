@@ -169,6 +169,7 @@ final class App {
     void startLevel1() {
         LevelScreen level = new LevelScreen(assets, Level1.build(), save.loadout, panel::fps);
         level.setEasy(save.easy);
+        level.setTalent(save.talentOn());
         level.setHooks(hooksFor(LEVEL_1, level), save.coinsTaken(LEVEL_1), controls());
         go(level);
     }
@@ -176,6 +177,7 @@ final class App {
     void startLevel3() {
         LevelScreen level = new LevelScreen(assets, Level3.build(), save.loadout, panel::fps);
         level.setEasy(save.easy);
+        level.setTalent(save.talentOn());
         level.setHooks(hooksFor(LEVEL_3, level), save.coinsTaken(LEVEL_3), controls());
         go(level);
     }
@@ -183,6 +185,7 @@ final class App {
     void startLevel2() {
         LevelScreen level = new LevelScreen(assets, Level2.build(), save.loadout, panel::fps);
         level.setEasy(save.easy);
+        level.setTalent(save.talentOn());
         level.setHooks(hooksFor(LEVEL_2, level), save.coinsTaken(LEVEL_2), controls());
         go(level);
     }
@@ -236,6 +239,7 @@ final class App {
     void startGoatFight() {
         LevelScreen fight = new LevelScreen(assets, GoatRoom.build(), save.loadout, panel::fps);
         fight.setEasy(save.easy);
+        fight.setTalent(save.talentOn());
         fight.setHooks(new LevelHooks() {
             @Override public void sound(Audio.Sfx sfx) { audio.play(sfx); }
             @Override public void music(Audio.Song song) { audio.music(song); }
@@ -257,13 +261,14 @@ final class App {
         boolean firstClear = !save.levelsCleared.contains(levelId);
         double grade = ResultsScreen.grade(result);
         // Earned passives: note which ones this clear unlocks.
-        boolean hocBa = save.unlocked(Passive.HOC_BA), quanHe = save.unlocked(Passive.QUAN_HE);
+        boolean hocBa = save.unlocked(Passive.HOC_BA), quanHe = save.unlocked(Passive.QUAN_HE), talent = save.talentUnlocked();
         if (!result.easy()) {
             save.clearedNormal.add(levelId);
             if (result.deaths() == 0) save.clearedPerfect.add(levelId);
         }
         String unlockNote = null;
         if (!hocBa && save.unlocked(Passive.HOC_BA)) unlockNote = "Mở khóa nội tại: Học bá!";
+        if (!talent && save.talentUnlocked()) unlockNote = unlockNote == null ? "Mở khóa chế độ Lớp tài năng!" : "Mở khóa Học bá và chế độ Lớp tài năng!";
         if (!quanHe && save.unlocked(Passive.QUAN_HE)) unlockNote = "Mở khóa nội tại bí ẩn: ????";
         save.levelsCleared.add(levelId);
         save.bestGrade.merge(levelId, grade, Math::max);

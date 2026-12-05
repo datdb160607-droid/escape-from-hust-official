@@ -54,7 +54,7 @@ final class ResultsScreen implements Screen {
             {"Tim còn lại", r.health() + " / " + r.maxHealth()},
             {"Parry", r.parries() + " / 3"},
             {"Thẻ Định lý đã dùng", r.cardsUsed() + " / 6"},
-            {"Độ khó", r.easy() ? "Dễ" : "Thường"},
+            {"Độ khó", r.easy() ? "Thường" : app.save.talentOn() ? "Lớp tài năng" : "Khó"},
             {"Điểm cộng", r.coinsTaken() + " / " + r.coinsTotal()},
         };
     }

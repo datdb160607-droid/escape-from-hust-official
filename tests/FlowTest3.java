@@ -49,11 +49,18 @@ public class FlowTest3 {
             tick(30);
             check("Màn 3 started", panel.screen() instanceof LevelScreen);
             check("Học bá locked before", !app.save.unlocked(Passive.HOC_BA));
+            app.save.talent = true;
+            check("Lớp tài năng locked before", !app.save.talentOn() && app.save.difficultyName().equals("Khó"));
+            app.save.talent = false;
             app.showResults(1, new LevelHooks.Result(200, 3, 3, 3, 6, 0, false, 5, 5));
             app.showResults(2, new LevelHooks.Result(200, 3, 3, 3, 6, 1, false, 5, 5));
             app.showResults(3, new LevelHooks.Result(220, 3, 3, 3, 6, 0, false, 5, 5));
             tick(60 * 5); shot("m3-results");
             check("Học bá unlocked after 3 normal clears", app.save.unlocked(Passive.HOC_BA));
+            check("Lớp tài năng unlocked after 3 clears on Khó", app.save.talentUnlocked());
+            app.save.talent = true;
+            check("difficulty reads Lớp tài năng", app.save.difficultyName().equals("Lớp tài năng"));
+            app.save.talent = false;
             check("Quan hệ still locked (a death in Màn 2)", !app.save.unlocked(Passive.QUAN_HE));
             key(KeyEvent.VK_Z); tick(5);
             check("Màn 3 results lead to graduation", panel.screen() instanceof GraduationScreen);

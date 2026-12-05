@@ -30,15 +30,15 @@ Trước mỗi màn chọn 2 vũ khí (Tab để đổi) và 1 nội tại. Phí
 | Học hành khoa học | 6 ô thẻ, chiêu mạnh chỉ tốn 3 | mua |
 | Học sinh nghèo vượt khó | 5 tim, sát thương +25%, chỉ 1 lần hồi sinh | mua |
 | Năm đầu, cứ chơi đi | thêm 1 lần hồi sinh, lần thua đầu chỉ "trượt 7 tín" | mua |
-| Học bá | parry được mọi loại đạn, chỉ 2 tim | qua cả 3 màn ở mức Thường |
-| Quan hệ hơn tiền tệ | ???? (mở đường tới kết ẩn) | qua cả 3 màn ở mức Thường mà không chết lần nào |
+| Học bá | parry được mọi loại đạn, chỉ 2 tim | qua cả 3 màn ở mức Khó |
+| Quan hệ hơn tiền tệ | ???? (mở đường tới kết ẩn) | qua cả 3 màn ở mức Khó mà không chết lần nào |
 
 ## Luật chung
 
 - Mỗi màn có 3 lần hồi sinh ở bảng "Điểm danh" gần nhất, mỗi lần chết là một mức cảnh cáo. Chết lần thứ tư thì bị đuổi học.
 - Chạm bảng Điểm danh lần đầu hồi 1 tim. Hạ mini-boss hay boss thì hiện bảng "Điểm tích cực", chạm vào hồi 1 tim.
 - Mỗi màn giấu 5 Điểm cộng, qua màn lần đầu được thêm 2. Điểm cộng dùng để mua đồ ở Căng tin và không mất khi chết.
-- Mức Dễ: boss bỏ phase cuối.
+- Ba mức: Thường (boss bỏ phase cuối), Khó (đầy đủ), Lớp tài năng (mở khi qua cả 3 màn ở mức Khó; boss và mini-boss trâu hơn khoảng 35% và ra đòn nhanh hơn khoảng 20%).
 - Bảng điểm sau màn chấm thang 10 theo thời gian, tim còn lại, số lần parry, số thẻ đã dùng và độ khó.
 
 ## Màn 1: Nhập môn Lập trình

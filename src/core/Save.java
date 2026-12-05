@@ -34,6 +34,8 @@ final class Save {
     final Set<Passive> passives = EnumSet.of(Passive.NONE);
     Loadout loadout = Loadout.starter();
     boolean easy;
+    // Lớp tài năng picked (only counts once unlocked).
+    boolean talent;
     boolean introComicSeen;
     boolean hiddenEndingSeen;
 
@@ -57,6 +59,19 @@ final class Save {
             case QUAN_HE -> clearedPerfect.containsAll(all);
             default -> false;
         };
+    }
+
+    // Lớp tài năng opens once all three levels are cleared on Khó.
+    boolean talentUnlocked() {
+        return devMode || clearedNormal.containsAll(Set.of(App.LEVEL_1, App.LEVEL_2, App.LEVEL_3));
+    }
+
+    boolean talentOn() {
+        return talent && !easy && talentUnlocked();
+    }
+
+    String difficultyName() {
+        return easy ? "Thường" : talentOn() ? "Lớp tài năng" : "Khó";
     }
 
     boolean ownsPassive(Passive p) {
@@ -119,6 +134,7 @@ final class Save {
             if (lo.size() == 3) s.loadout = new Loadout(Weapon.valueOf(lo.get(0)), Weapon.valueOf(lo.get(1)),
                 passive(lo.get(2)) == null ? Passive.NONE : passive(lo.get(2)));
             s.easy = bool(m, "easy");
+            s.talent = bool(m, "talent");
             s.introComicSeen = bool(m, "introComicSeen");
             s.hiddenEndingSeen = bool(m, "hiddenEndingSeen");
             s.devMode = bool(m, "devMode");
@@ -159,6 +175,7 @@ final class Save {
         m.put("passives", new ArrayList<>(passives));
         m.put("loadout", List.of(loadout.first(), loadout.second(), loadout.passive()));
         m.put("easy", easy);
+        m.put("talent", talent);
         m.put("introComicSeen", introComicSeen);
         m.put("hiddenEndingSeen", hiddenEndingSeen);
         m.put("devMode", devMode);

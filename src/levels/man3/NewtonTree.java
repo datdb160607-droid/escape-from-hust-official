@@ -27,6 +27,7 @@ final class NewtonTree extends Entity {
 
     NewtonTree(double arenaLeft, double arenaRight) {
         super(arenaRight - 190, (110 + Level.GROUND_Y) / 2.0, 110, (Level.GROUND_Y - 110) / 2.0);
+        boss = true; bossPart = true;
         this.arenaLeft = arenaLeft;
         this.arenaRight = arenaRight;
         health = MAX_HEALTH;

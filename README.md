@@ -15,7 +15,7 @@ Chạy kiểm tra: `.\tools\run-tests.ps1`.
 
 Game mở vào màn tiêu đề → menu → chọn môn thi. Tiến độ, Điểm cộng, đồ đã mua và cài đặt được lưu trong `save.json` cạnh thư mục chạy (xóa file này để chơi lại từ đầu).
 
-Tham số cho người phát triển: `--windowed` chạy trong cửa sổ, `--level1` vào thẳng màn 1, `--level2` vào thẳng màn 2, `--level3` vào thẳng màn 3, `--boss` vào thẳng trận boss, `--easy` mức Dễ. F11 bật/tắt toàn màn hình.
+Tham số cho người phát triển: `--windowed` chạy trong cửa sổ, `--level1` vào thẳng màn 1, `--level2` vào thẳng màn 2, `--level3` vào thẳng màn 3, `--boss` vào thẳng trận boss, `--easy` mức Thường, `--talent` chế độ Lớp tài năng. F11 bật/tắt toàn màn hình.
 
 ## Đóng gói thành một file .exe
 

@@ -21,6 +21,7 @@ public class Main {
                 return;
             }
             if (options.contains("--easy")) save.easy = true;
+            if (options.contains("--talent")) save.talent = true;
             if (options.contains("--level1") || toBoss) {
                 app.startLevel1();
                 if (toBoss && panel.screen() instanceof LevelScreen level) level.teleport(Level1.ARENA_LEFT - 100);

@@ -25,6 +25,7 @@ final class MatrixBoss extends Entity {
 
     MatrixBoss(double arenaLeft) {
         super(arenaLeft + Screen.WIDTH / 2.0, 210, 0, 0);
+        boss = true;
         this.arenaLeft = arenaLeft;
         this.homeX = arenaLeft + Screen.WIDTH / 2.0;
         centerX = homeX;
@@ -160,6 +161,7 @@ final class MatrixBoss extends Entity {
 
         Tile(MatrixBoss owner, int row, int col) {
             super(owner.centerX, owner.centerY, 26, 26);
+            bossPart = true;
             this.owner = owner;
             this.row = row;
             this.col = col;

@@ -43,7 +43,9 @@ final class LevelScreen implements Screen, World {
     private Runnable onFinish = () -> { };
     private double lockLeft = Double.NaN;
     private int deaths;
-    private boolean easy;
+    private boolean easy, talent;
+    // Lớp tài năng: bosses act about 20% faster and take about 35% less damage per hit.
+    private static final double TALENT_TEMPO = 1.2, TALENT_TOUGH = 1.35;
     private String bannerText = "";
     private double bannerTime;
     private double bannerLength = 1;
@@ -159,6 +161,7 @@ final class LevelScreen implements Screen, World {
     @Override public void announce(String text) { showToast(text); }
     @Override public void banner(String text, double seconds) { bannerText = text; bannerTime = seconds; bannerLength = seconds; }
     @Override public boolean easy() { return easy; }
+    @Override public boolean talent() { return talent; }
 
     @Override
     public void bossDefeated() {
@@ -197,6 +200,10 @@ final class LevelScreen implements Screen, World {
             hooks.sound(Audio.Sfx.CHECKPOINT);
             effect(Effect.Kind.PARRY, hero.x, hero.y - 100);
         }
+    }
+
+    void setTalent(boolean talent) {
+        this.talent = talent && !easy;
     }
 
     void setEasy(boolean easy) {
@@ -239,7 +246,7 @@ final class LevelScreen implements Screen, World {
         if (dyingTime >= 0) {
             // The world keeps moving while the ghost rises; the hero takes no input or hits.
             dyingTime += dt;
-            for (Entity e : entities) e.update(dt, this);
+            for (Entity e : entities) e.update(talent && e.boss ? dt * TALENT_TEMPO : dt, this);
             entities.addAll(spawned);
             spawned.clear();
             for (Entity e : entities) if (e.dead) e.removed(this);
@@ -289,7 +296,7 @@ final class LevelScreen implements Screen, World {
         double wind = level.windAt(hero.x);
         if (wind != 0 && hero.dashing() == false) hero.nudge(wind * dt * (hero.grounded() ? 0.45 : 1));
 
-        for (Entity e : entities) e.update(dt, this);
+        for (Entity e : entities) e.update(talent && e.boss ? dt * TALENT_TEMPO : dt, this);
         entities.addAll(spawned);
         spawned.clear();
         for (Shot s : shots) s.update(dt, this);
@@ -416,7 +423,7 @@ final class LevelScreen implements Screen, World {
                     continue;
                 }
                 double damage = s.contactDamage();
-                e.damage(damage, this);
+                e.damage(talent && e.bossPart ? damage / TALENT_TOUGH : damage, this);
                 if (!s.special) hero.gainCards(damage / Shot.DAMAGE_PER_CARD);
                 effect(Effect.Kind.HIT, s.x, s.y);
                 s.onHit(this, e);

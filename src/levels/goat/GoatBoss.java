@@ -40,6 +40,7 @@ final class GoatBoss extends Entity {
 
     GoatBoss() {
         super(CX, 230, 120, 140);
+        boss = true; bossPart = true;
         health = MAX_HEALTH;
         shootable = false;
     }

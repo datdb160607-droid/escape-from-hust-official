@@ -27,6 +27,7 @@ final class TaylorSnake extends Entity {
 
     TaylorSnake(double arenaLeft) {
         super(arenaLeft + Screen.WIDTH / 2.0, -500, 0, 0);
+        boss = true;
         this.arenaLeft = arenaLeft;
     }
 
@@ -261,6 +262,7 @@ final class TaylorSnake extends Entity {
 
         Segment(TaylorSnake snake, String label, boolean isHead) {
             super(snake.x, -200, isHead ? 34 : 28, isHead ? 30 : 26);
+            bossPart = true;
             this.snake = snake;
             this.label = label;
             this.isHead = isHead;

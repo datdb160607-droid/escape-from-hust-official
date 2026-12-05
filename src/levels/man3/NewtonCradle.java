@@ -26,6 +26,7 @@ final class NewtonCradle extends Entity {
 
     NewtonCradle(double arenaLeft) {
         super(arenaLeft + Screen.WIDTH / 2.0, -500, 0, 0);
+        boss = true;
         this.arenaLeft = arenaLeft;
         this.railMin = arenaLeft + 270;
         this.railMax = arenaLeft + Screen.WIDTH - 270;
@@ -476,6 +477,7 @@ final class NewtonCradle extends Entity {
 
         Ball(NewtonCradle cradle, int index) {
             super(cradle.pivot(index), PIVOT_Y + LENGTH, 36, 36);
+            bossPart = true;
             this.cradle = cradle;
             this.index = index;
             harmful = true;
