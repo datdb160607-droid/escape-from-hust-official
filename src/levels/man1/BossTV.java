@@ -224,8 +224,8 @@ final class BossTV extends Entity {
                 world.effect(Effect.Kind.HIT, e.x, e.y);
             }
         }
-        double min = arenaLeft + 40 + BracketWall.GAP / 2, max = tvLeft - 30 - BracketWall.GAP / 2;
-        double center = Math.max(min, Math.min(max, world.hero().x));
+        // Always in the middle of the room, so the way out never runs into the TV.
+        double center = (arenaLeft + 40 + tvLeft - 30) / 2;
         spawn(world, new BracketWall(center, -1));
         spawn(world, new BracketWall(center, 1));
     }
@@ -571,7 +571,7 @@ final class BossTV extends Entity {
     static final class BracketWall extends Entity {
         static final double WARN = 1.3, FALL = 0.3, HOLD = 0.6, CLOSE_SPEED = 62, SNAP = 0.45, RISE = 0.5;
         static final double GAP = 440;
-        static final double HALF_HEIGHT = 118;      // top at GROUND_Y - 236: no double jump clears it
+        static final double HALF_HEIGHT = 105;      // top at GROUND_Y - 210: a double jump falls short, one parry clears it
         private final double centerX, landX;
         private final int side;                      // -1 left "{", +1 right "}"
         private double t;
@@ -619,9 +619,8 @@ final class BossTV extends Entity {
                 harmful = true;
                 if (t >= WARN + FALL + HOLD) {
                     if (side < 0 && orbs.isEmpty()) {
-                        // The way out: one orb a jump up, one higher above it.
-                        orbs.add(new ParryOrb(centerX, Level.GROUND_Y - 160));
-                        orbs.add(new ParryOrb(centerX, Level.GROUND_Y - 280));
+                        // The way out: one orb a jump up; parry it, double jump over the top.
+                        orbs.add(new ParryOrb(centerX, Level.GROUND_Y - 200));
                         for (Entity orb : orbs) {
                             world.addEntity(orb);
                             world.effect(Effect.Kind.PARRY, orb.x, orb.y);
@@ -669,8 +668,8 @@ final class BossTV extends Entity {
             }
             if (y > -230) {
                 Graphics2D b = (Graphics2D) g.create();
-                b.translate(cx, y + 6);
-                b.scale(4.2, 7.6);
+                b.translate(cx, y + 18);
+                b.scale(4.2, 6.4 * HALF_HEIGHT / 118);
                 Fonts.outlined(b, side < 0 ? "{" : "}", Fonts.f36, 0, -2, closing() && (int) (clock * 6) % 2 == 0 ? 0xA8FFB8 : 0x5CFF7A, INK);
                 b.dispose();
             }
