@@ -103,7 +103,7 @@ final class CeremonyScreen implements Screen {
         g.setComposite(java.awt.AlphaComposite.SrcOver.derive((float) a));
         Fonts.outlined(g, "KẾT ẨN: Quan hệ hơn tiền tệ", Fonts.f36, Screen.WIDTH / 2.0, Screen.HEIGHT - 76, Ui.GOLD, 0x14161C);
         if ((int) (clock * 2) % 2 == 0) {
-            Fonts.outlined(g, "Nhấn Z để về menu", Fonts.f24, Screen.WIDTH / 2.0, Screen.HEIGHT - 30, 0xFFFFFF, 0x14161C);
+            Fonts.outlined(g, Controls.text("Nhấn {JUMP} để về menu"), Fonts.f24, Screen.WIDTH / 2.0, Screen.HEIGHT - 30, 0xFFFFFF, 0x14161C);
         }
         g.setComposite(old);
     }

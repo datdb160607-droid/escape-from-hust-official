@@ -102,7 +102,7 @@ final class LoadoutScreen implements Screen {
         int bx = Screen.WIDTH / 2 - 110, by = 400;
         Ui.card(g, bx, by, 220, 46, on ? CampusArt.HUST_RED : 0x9E0F1E, on);
         Fonts.outlined(g, "VÀO THI!", Fonts.f24, Screen.WIDTH / 2.0, by + 20, 0xFFFFFF, Ui.INK);
-        if (app.shopGuide == 4) Ui.subtitle(g, "↑↓ chọn ô · ← → đổi món · Z để bắt đầu", clock);
-        else Fonts.outlined(g, "Tab đổi qua lại 2 vũ khí trong trận", Fonts.f12, Screen.WIDTH / 2.0, Screen.HEIGHT - 16, 0x2A2D33, Ui.PAPER);
+        if (app.shopGuide == 4) Ui.subtitle(g, Controls.text("{UP}{DOWN} chọn ô · {LEFT} {RIGHT} đổi món · {JUMP} để bắt đầu"), clock);
+        else Fonts.outlined(g, Controls.text("{SWAP} đổi qua lại 2 vũ khí trong trận"), Fonts.f12, Screen.WIDTH / 2.0, Screen.HEIGHT - 16, 0x2A2D33, Ui.PAPER);
     }
 }

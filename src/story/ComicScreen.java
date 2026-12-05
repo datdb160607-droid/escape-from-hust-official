@@ -93,7 +93,7 @@ final class ComicScreen implements Screen {
             g.fillRect(Screen.WIDTH / 2 - pages.size() * 9 + i * 18, Screen.HEIGHT - 20, 10, 10);
         }
         if ((int) (clock * 2) % 2 == 0) {
-            Fonts.outlined(g, "Z: tiếp   Esc: bỏ qua", Fonts.f12, Screen.WIDTH - 90, Screen.HEIGHT - 14, 0x6A6558, 0xF3EEDF);
+            Fonts.outlined(g, Controls.text("{JUMP}: tiếp   Esc: bỏ qua"), Fonts.f12, Screen.WIDTH - 90, Screen.HEIGHT - 14, 0x6A6558, 0xF3EEDF);
         }
     }
 

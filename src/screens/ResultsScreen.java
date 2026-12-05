@@ -95,7 +95,7 @@ final class ResultsScreen implements Screen {
             Fonts.outlined(g, unlockNote, Fonts.f24, Screen.WIDTH / 2.0, 488, Ui.GOLD, Ui.INK);
         }
         if (clock > 4.2 && (int) (clock * 2) % 2 == 0) {
-            Fonts.outlined(g, "Nhấn Z để tiếp tục", Fonts.f24, Screen.WIDTH / 2.0, 518, 0x2A2D33, Ui.PAPER);
+            Fonts.outlined(g, Controls.text("Nhấn {JUMP} để tiếp tục"), Fonts.f24, Screen.WIDTH / 2.0, 518, 0x2A2D33, Ui.PAPER);
         }
     }
 

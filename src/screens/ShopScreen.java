@@ -149,7 +149,7 @@ final class ShopScreen implements Screen {
         for (int i = 0; i < Math.min(4, lines.size()); i++) {
             Fonts.outlined(g, lines.get(i), Fonts.f12, 705, 436 + i * 20, i < secretLines ? 0xE0202E : 0x2A2D33, 0xFFFDF5);
         }
-        if (app.shopGuide == 2) Ui.subtitle(g, "↑↓ chọn món · Z mua · Esc quay lại", clock);
+        if (app.shopGuide == 2) Ui.subtitle(g, Controls.text("{UP}{DOWN} chọn món · {JUMP} mua · Esc quay lại"), clock);
     }
 
     private void icon(Graphics2D g, Item item, int cx, int cy) {

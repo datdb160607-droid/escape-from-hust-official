@@ -82,7 +82,7 @@ final class SettingsScreen implements Screen {
                 default -> { }
             }
         }
-        Fonts.outlined(g, "↑↓ chọn   ← → chỉnh   Z xác nhận   Esc quay lại", Fonts.f12,
+        Fonts.outlined(g, Controls.text("{UP}{DOWN} chọn   {LEFT} {RIGHT} chỉnh   {JUMP} xác nhận   Esc quay lại"), Fonts.f12,
             Screen.WIDTH / 2.0, Screen.HEIGHT - 30, 0x2A2D33, Ui.PAPER);
     }
 

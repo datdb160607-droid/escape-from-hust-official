@@ -19,27 +19,27 @@ final class TutorialLevel {
         level.ground.add(new Level.Span(4950, WIDTH + 200));
 
         // 1. Run, jump, double jump; climb tier 2 then tier 3.
-        sign(level, 330, "← → : chạy    Z : nhảy", "Z lần nữa trên không: NHẢY ĐÔI");
+        sign(level, 330, "{LEFT} {RIGHT} : chạy    {JUMP} : nhảy", "{JUMP} lần nữa trên không: NHẢY ĐÔI");
         platform(level, 600, 720, t2, Level.PlatformKind.DESK);
         platform(level, 830, 1100, t3, Level.PlatformKind.SHELF);
         platform(level, 1180, 1280, t2, Level.PlatformKind.BOOKSTACK);
         // 2. Duck under paper planes.
         sign(level, 1450, "↓ : cúi người", "Cúi xuống để né máy bay giấy!");
         // 3. Dash across a wide gap.
-        sign(level, 2020, "Shift : lướt (dash)", "Nhảy, nhảy đôi rồi lướt qua khe");
+        sign(level, 2020, "{DASH} : lướt (dash)", "Nhảy, nhảy đôi rồi lướt qua khe");
         // 4. Drop down from a platform.
-        sign(level, 2760, "↓ + Z : nhảy xuống khỏi bục", "");
+        sign(level, 2760, "{DOWN} + {JUMP} : nhảy xuống khỏi bục", "");
         platform(level, 2900, 3000, t2, Level.PlatformKind.DESK);
         platform(level, 3060, 3360, t3, Level.PlatformKind.SHELF);
         // 5. Shoot.
-        sign(level, 3560, "X : bắn    Tab : đổi vũ khí", "Bắn vỡ tấm bia!");
+        sign(level, 3560, "{SHOOT} : bắn    {SWAP} : đổi vũ khí", "Bắn vỡ tấm bia!");
         // 6. Parry: first on one orb over safe floor, then a chain over a gap too wide to jump.
-        sign(level, 4110, "PARRY: nhảy (Z) vào vật HỒNG", "→ nảy lên, +1 thẻ, được nhảy lại");
-        sign(level, 4660, "Đang bay thì bấm Z khi chạm vật hồng.", "Bấm Z liên tục để nảy qua khe!");
+        sign(level, 4110, "PARRY: nhảy ({JUMP}) vào vật HỒNG", "→ nảy lên, +1 thẻ, được nhảy lại");
+        sign(level, 4660, "Đang bay thì bấm {JUMP} khi chạm vật hồng.", "Bấm {JUMP} liên tục để nảy qua khe!");
         // 7. Special move.
-        sign(level, 5160, "V : chiêu đặc biệt (tốn 1 thẻ)", "Đủ 5 thẻ: chiêu CƯỜNG HÓA!");
+        sign(level, 5160, "{SPECIAL} : chiêu đặc biệt (tốn 1 thẻ)", "Đủ 5 thẻ: chiêu CƯỜNG HÓA!");
         // 8. Lock and aim.
-        sign(level, 5760, "Giữ C : đứng yên, ngắm 8 hướng", "Bắn rơi chiếc đồng hồ!");
+        sign(level, 5760, "Giữ {LOCK} : đứng yên, ngắm 8 hướng", "Bắn rơi chiếc đồng hồ!");
         sign(level, 6360, "Hết giờ học!", "Vào thi thôi →");
 
         for (double fx : new double[]{900, 2700, 4150, 6000}) {
@@ -68,7 +68,7 @@ final class TutorialLevel {
     }
 
     private static void sign(Level level, double x, String line1, String line2) {
-        level.signs.add(new Level.Sign(x, 0, line2.isEmpty() ? new String[]{line1} : new String[]{line1, line2}));
+        level.signs.add(new Level.Sign(x, 0, line2.isEmpty() ? new String[]{Controls.text(line1)} : new String[]{Controls.text(line1), Controls.text(line2)}));
     }
 
     private static void platform(Level level, double left, double right, double y, Level.PlatformKind kind) {

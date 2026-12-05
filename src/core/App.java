@@ -22,6 +22,7 @@ final class App {
         this.audio = audio;
         Fonts.init(assets);
         save.keys.forEach((action, code) -> panel.controls().rebind(action, code));
+        Controls.active = panel.controls();
         applySettings();
     }
 

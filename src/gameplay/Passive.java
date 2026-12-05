@@ -7,7 +7,7 @@ enum Passive {
     QUAN_HE("Quan hệ hơn tiền tệ", "????", 0,
         "Qua 3 màn ở mức Thường, màn nào cũng còn nguyên lượt hồi sinh"),
     XTTN("XTTN 1.3", "4 tim, nhưng sát thương giảm 10%", 3, null),
-    KHOA_HOC("Học hành khoa học", "6 ô năng lượng; chiêu V mạnh nhất chỉ tốn 3 ô", 3, null),
+    KHOA_HOC("Học hành khoa học", "6 ô năng lượng; chiêu mạnh nhất chỉ tốn 3 ô", 3, null),
     HS_NGHEO("Học sinh nghèo vượt khó", "5 tim, sát thương +25%, nhưng chỉ có 1 lần hồi sinh", 3, null),
     NAM_DAU("Năm đầu, cứ chơi đi", "+1 lần hồi sinh; lần thua đầu tiên chỉ \"trượt 7 tín\"", 2, null);
 

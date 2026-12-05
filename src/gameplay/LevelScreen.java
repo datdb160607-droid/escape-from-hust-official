@@ -720,13 +720,15 @@ final class LevelScreen implements Screen, World {
         for (Entity e : entities) {
             if (!e.parryable || e.dead || Math.abs(e.x - hero.x) > 170) continue;
             int cx = (int) Math.round(e.x - cameraX), top = (int) Math.round(e.y) - 58;
-            g.setColor(new Color(0x14161C));
-            g.fillRect(cx - 15, top - 1, 30, 30);
-            g.setColor(new Color(blink ? 0xFFFFFF : 0xFFB3D6));
-            g.fillRect(cx - 13, top + 1, 26, 26);
-            g.setColor(new Color(0x8E1F55));
+            String key = Controls.key(Controls.Action.JUMP);
             g.setFont(hudBigFont);
-            drawCentered(g, "Z", cx, top + 23);
+            int half = Math.max(15, g.getFontMetrics().stringWidth(key) / 2 + 6);
+            g.setColor(new Color(0x14161C));
+            g.fillRect(cx - half, top - 1, half * 2, 30);
+            g.setColor(new Color(blink ? 0xFFFFFF : 0xFFB3D6));
+            g.fillRect(cx - half + 2, top + 1, half * 2 - 4, 26);
+            g.setColor(new Color(0x8E1F55));
+            drawCentered(g, key, cx, top + 23);
             g.setFont(hudFont);
         }
     }

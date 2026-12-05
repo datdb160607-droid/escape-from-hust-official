@@ -11,6 +11,9 @@ final class Controls {
         LEFT, RIGHT, UP, DOWN, JUMP, SHOOT, DASH, LOCK, SPECIAL, SWAP, PAUSE, CONFIRM, BACK
     }
 
+    // The game's controls, for on-screen hints that name the bound keys.
+    static Controls active;
+
     private final Map<Action, Integer> bindings = new EnumMap<>(Action.class);
     private final Set<Integer> held = new HashSet<>();
     private final Set<Integer> pressedThisTick = new HashSet<>();
@@ -103,6 +106,17 @@ final class Controls {
 
     int keyFor(Action action) {
         return bindings.get(action);
+    }
+
+    // Name of the key bound to an action right now (the default if no game is running).
+    static String key(Action action) {
+        return Ui.keyName((active != null ? active : new Controls()).keyFor(action));
+    }
+
+    // Replaces {JUMP}, {SHOOT} and the like with the bound key names.
+    static String text(String s) {
+        for (Action a : Action.values()) s = s.replace("{" + a + "}", key(a));
+        return s;
     }
 
     void rebind(Action action, int keyCode) {

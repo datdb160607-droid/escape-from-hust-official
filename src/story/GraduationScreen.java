@@ -105,7 +105,7 @@ final class GraduationScreen implements Screen {
             : "Tốt nghiệp!";
         Fonts.outlined(g, line, Fonts.f24, Screen.WIDTH / 2.0, Screen.HEIGHT - 72, average >= 9 ? 0xFFE066 : 0xFFFFFF, 0x14161C);
         if ((int) (clock * 2) % 2 == 0) {
-            Fonts.outlined(g, "Cảm ơn bạn đã chơi!  Nhấn Z để về menu", Fonts.f24, Screen.WIDTH / 2.0, Screen.HEIGHT - 30, 0xFFFFFF, 0x14161C);
+            Fonts.outlined(g, Controls.text("Cảm ơn bạn đã chơi!  Nhấn {JUMP} để về menu"), Fonts.f24, Screen.WIDTH / 2.0, Screen.HEIGHT - 30, 0xFFFFFF, 0x14161C);
         }
         g.setComposite(old);
     }
