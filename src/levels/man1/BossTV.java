@@ -174,7 +174,7 @@ final class BossTV extends Entity {
             case 2 -> {
                 switch (step % 3) {
                     case 0 -> { errorWindows(world); attackTimer = 3.2; }
-                    case 1 -> { infiniteLoop(world); attackTimer = 4.2; }
+                    case 1 -> { infiniteLoop(world); attackTimer = 5.2; }
                     default -> { stackOverflow(world); attackTimer = 3.4; }
                 }
             }
@@ -246,8 +246,11 @@ final class BossTV extends Entity {
 
     private void infiniteLoop(World world) {
         double cx = (screenL + screenR) / 2, cy = (screenT + screenB) / 2;
-        int pink = random.nextInt(8);
-        for (int i = 0; i < 8; i++) spawn(world, new LoopBit(cx, cy, i, i == pink));
+        // Fired two at a time, four beats; one of each pair is pink.
+        for (int pair = 0; pair < 4; pair++) {
+            int pink = random.nextInt(2);
+            for (int k = 0; k < 2; k++) spawn(world, new LoopBit(cx, cy, pair * 2 + k, k == pink));
+        }
     }
 
     private void stackOverflow(World world) {
@@ -844,6 +847,7 @@ final class BossTV extends Entity {
 
     // One bit of the infinite loop: orbits the screen, then shoots out at the hero
     static final class LoopBit extends Entity {
+        static final double BEAT = 0.9;          // seconds between the pairs
         private final double cx, cy;
         private final int index;
         private double t;
@@ -868,7 +872,7 @@ final class BossTV extends Entity {
                 double a = index * Math.PI / 4 + t * 2.6;
                 x = cx + Math.cos(a) * r;
                 y = cy + Math.sin(a) * r;
-                if (t > 1.8 + index * 0.22) {
+                if (t > 1.8 + (index / 2) * LoopBit.BEAT) {
                     launched = true;
                     Hero h = world.hero();
                     double ang = Math.atan2(h.bodyCenterY() - y, h.x - x);
