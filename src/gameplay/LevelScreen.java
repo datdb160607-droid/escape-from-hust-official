@@ -880,7 +880,10 @@ final class LevelScreen implements Screen, World {
         }
         if (hero.invulnerable() && !hero.usingSpecial() && ((int) (hero.invulnerableTime() * 12)) % 2 == 0) return;
         int[] cell = heroCell();
-        GameAssets.HeroFrame frame = assets.heroFrame(cell[0], cell[1]);
+        boolean runShoot = hero.running() && hero.shootingPose() && !hero.dashing() && !hero.usingSpecial() && !hero.ducking();
+        GameAssets.HeroFrame frame = runShoot
+            ? assets.runShootFrame((int) (hero.runPhase() * 6) % 6, hero.aimY() < 0)
+            : assets.heroFrame(cell[0], cell[1]);
         if (frame == null) return;
         double anchorY = hero.grounded() || hero.dashing() || hero.usingSpecial()
             ? HERO_FLOOR_Y
@@ -892,8 +895,9 @@ final class LevelScreen implements Screen, World {
         Composite old = g.getComposite();
         g.drawImage(frame.image(), t, null);
         g.setComposite(old);
-        if (hero.shootingPose() && !hero.dashing() && !hero.usingSpecial() && !hero.ducking()
-                && (hero.running() || !hero.grounded())) {
+        if (runShoot) {
+            drawMuzzleFlash(g);
+        } else if (hero.shootingPose() && !hero.dashing() && !hero.usingSpecial() && !hero.ducking() && !hero.grounded()) {
             drawShootingArm(g);
         }
         if (hero.locked()) {
@@ -931,14 +935,17 @@ final class LevelScreen implements Screen, World {
         g.fillRect((int) hx - 3, (int) hy - 3, 7, 7);
         g.setColor(new Color(0xD09A76));
         g.fillRect((int) hx - 3, (int) hy + 2, 7, 2);
-        if (hero.shootPoseTime() > 0.18) {
-            // Muzzle flash.
-            g.setColor(new Color(0xFFE27A));
-            int fx = (int) (mx + dx / len * 6), fy = (int) (my + dy / len * 6);
-            g.fillPolygon(new int[]{fx - 7, fx, fx + 7, fx}, new int[]{fy, fy - 7, fy, fy + 7}, 4);
-            g.setColor(Color.WHITE);
-            g.fillRect(fx - 2, fy - 2, 4, 4);
-        }
+        drawMuzzleFlash(g);
+    }
+
+    private void drawMuzzleFlash(Graphics2D g) {
+        if (hero.shootPoseTime() <= 0.18) return;
+        double mx = sx(hero.muzzleX()), my = hero.muzzleY();
+        g.setColor(new Color(0xFFE27A));
+        int fx = (int) (mx + hero.aimX() * 6), fy = (int) (my + hero.aimY() * 6);
+        g.fillPolygon(new int[]{fx - 7, fx, fx + 7, fx}, new int[]{fy, fy - 7, fy, fy + 7}, 4);
+        g.setColor(Color.WHITE);
+        g.fillRect(fx - 2, fy - 2, 4, 4);
     }
 
     private int[] heroCell() {
