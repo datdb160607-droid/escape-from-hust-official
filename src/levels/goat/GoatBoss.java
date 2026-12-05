@@ -56,7 +56,6 @@ final class GoatBoss extends Entity {
         runTimers(dt);
         if (!started) {
             started = true;
-            if (world.easy()) { maxHealth = MAX_HEALTH * 0.7; health = maxHealth; }
             world.lockCamera(0);
             world.playMusic(Audio.Song.BOSS);
             say("Ta nói chuyện 1 chút về tương lai của em nhé.", 2.6);
@@ -152,26 +151,24 @@ final class GoatBoss extends Entity {
         world.addEntity(e);
     }
 
-    private double slow(World world) {
-        return world.easy() ? 1.15 : 1.0;
-    }
-
     private void attack(World world) {
         int s = step++;
-        double k = slow(world);
         if (phase == 1) {
             switch (s % 4) {
-                case 0 -> { paperVolley(world); attackTimer = 2.2 * k; }
-                case 1 -> { handSlam(world); attackTimer = 2.3 * k; }
-                case 2 -> { laptops(world); attackTimer = (1.0 + 15 * Laptop.GAP + 1.2) * k; }
-                default -> { elevator(world); attackTimer = Elevator.TOTAL + 0.6 * k; }
+                case 0 -> { paperVolley(world); attackTimer = 2.2; }
+                case 1 -> { handSlam(world); attackTimer = 2.3; }
+                case 2 -> { laptops(world); attackTimer = 1.0 + 15 * Laptop.GAP + 1.2; }
+                default -> { elevator(world); attackTimer = Elevator.TOTAL + 0.6; }
             }
+        } else if (world.talent() && s % 3 == 2) {
+            expulsion(world);
+            attackTimer = 4.8;
         } else {
             switch (s % 4) {
-                case 0 -> { comments(world); attackTimer = 3.6 * k; }
-                case 1 -> { likeRain(world); attackTimer = 3.4 * k; }
-                case 2 -> { hearts(world); attackTimer = 3.0 * k; }
-                default -> { elevator(world); attackTimer = Elevator.TOTAL + 0.5 * k; }
+                case 0 -> { comments(world); attackTimer = 3.6; }
+                case 1 -> { likeRain(world); attackTimer = 3.4; }
+                case 2 -> { hearts(world); attackTimer = 3.0; }
+                default -> { elevator(world); attackTimer = Elevator.TOTAL + 0.5; }
             }
         }
     }
@@ -186,10 +183,27 @@ final class GoatBoss extends Entity {
             after(i * 0.6 + 0.3, () -> {
                 double sx = CX + throwSide * 130, sy = 250;
                 double dx = world.hero().x - sx, dy = world.hero().bodyCenterY() - sy;
-                double len = Math.max(1, Math.hypot(dx, dy)), speed = world.easy() ? 300 : 340;
+                double len = Math.max(1, Math.hypot(dx, dy)), speed = 340;
                 spawn(world, new PaperStack(sx, sy, dx / len * speed, dy / len * speed, pink));
             });
         }
+    }
+
+    // Lớp tài năng: three expulsion decrees follow the hero, then stamp down one after another.
+    private void expulsion(World world) {
+        world.banner("QUYẾT ĐỊNH ĐUỔI HỌC", 1.2);
+        say("Ký quyết định!", 1.4);
+        for (int i = 0; i < 3; i++) spawn(world, new Decree(this, i * 1.0, i == 2));
+    }
+
+    void shredDecrees(World world) {
+        for (Entity e : owned) {
+            if (e instanceof Decree d && !d.dead) {
+                d.dead = true;
+                for (int k = 0; k < 3; k++) world.effect(Effect.Kind.SHATTER, d.x - 20 + k * 20, d.y);
+            }
+        }
+        say("Ơ...", 1.0);
     }
 
     private void handSlam(World world) {
@@ -205,7 +219,7 @@ final class GoatBoss extends Entity {
         for (int i = 0; i < 15; i++) {
             int slot = leftToRight ? i : 14 - i;
             double x = 32 + slot * (Screen.WIDTH - 64) / 14.0;
-            spawn(world, new Laptop(x, 0.9 + i * Laptop.GAP * slow(world)));
+            spawn(world, new Laptop(x, 0.9 + i * Laptop.GAP));
         }
     }
 
@@ -222,7 +236,7 @@ final class GoatBoss extends Entity {
                 talkTime = 0.4;
                 double sx = CX, sy = 205;
                 double dx = world.hero().x - sx, dy = world.hero().bodyCenterY() - sy;
-                double len = Math.max(1, Math.hypot(dx, dy)), speed = world.easy() ? 260 : 300;
+                double len = Math.max(1, Math.hypot(dx, dy)), speed = 300;
                 spawn(world, new CommentIcon(sx, sy, dx / len * speed, dy / len * speed));
             });
             at += 0.5 + random.nextDouble() * 0.25;
@@ -234,7 +248,7 @@ final class GoatBoss extends Entity {
         int pinkStart = random.nextInt(n - pinkLen + 1);
         for (int i = 0; i < n; i++) {
             double x = 26 + i * (Screen.WIDTH - 52) / (double) (n - 1);
-            spawn(world, new LikeIcon(x, i >= pinkStart && i < pinkStart + pinkLen, world.easy() ? 280 : 320));
+            spawn(world, new LikeIcon(x, i >= pinkStart && i < pinkStart + pinkLen, 320));
         }
         talkTime = 0.8;
     }
@@ -242,7 +256,7 @@ final class GoatBoss extends Entity {
     private void hearts(World world) {
         List<Level.Platform> surfaces = new ArrayList<>(world.level().platforms);
         int pick = random.nextInt(surfaces.size() + 2);       // the floor is twice as likely
-        double speed = world.easy() ? 230 : 260;
+        double speed = 260;
         if (pick >= surfaces.size()) {
             boolean both = random.nextInt(3) == 0;
             int dir = random.nextBoolean() ? 1 : -1;
@@ -562,6 +576,84 @@ final class GoatBoss extends Entity {
                 g.fillPolygon(new int[]{cx - 10, cx + 10, cx}, new int[]{ay + 12, ay + 12, ay}, 3);
             }
             g.setComposite(old);
+        }
+    }
+
+    // A giant "QUYẾT ĐỊNH" sheet: hovers over the hero, locks on with a red ring, then stamps down
+    static final class Decree extends Entity {
+        private static final double TRACK = 1.2, AIM = 0.6, REST = 0.35;
+        private final GoatBoss goat;
+        private final boolean pink;
+        private double delay, t, vy;
+
+        Decree(GoatBoss goat, double delay, boolean pink) {
+            super(-200, 150, 34, 44);
+            this.goat = goat;
+            this.delay = delay;
+            this.pink = pink;
+        }
+
+        @Override
+        void update(double dt, World world) {
+            if (delay > 0) {
+                delay -= dt;
+                x = world.hero().x;
+                return;
+            }
+            t += dt;
+            parryable = pink;
+            if (t < TRACK) {
+                x += (world.hero().x - x) * Math.min(1, dt * 5);
+                y = 150 + Math.sin(t * 6) * 6;
+            } else if (t < TRACK + AIM) {
+                y = 150;
+            } else if (y < Level.GROUND_Y - halfHeight) {
+                harmful = true;
+                vy += 3200 * dt;
+                y = Math.min(Level.GROUND_Y - halfHeight, y + vy * dt);
+                if (y >= Level.GROUND_Y - halfHeight) {
+                    world.effect(Effect.Kind.BOOM, x, Level.GROUND_Y - 10);
+                    t = TRACK + AIM + 10;      // landed: start the rest
+                }
+            } else if (t > TRACK + AIM + 10 + REST) {
+                dead = true;
+            }
+        }
+
+        @Override
+        void parried(World world) {
+            goat.shredDecrees(world);
+        }
+
+        @Override
+        void render(Graphics2D g, double cameraX, double clock) {
+            if (delay > 0) return;
+            int cx = (int) Math.round(x - cameraX), top = (int) Math.round(y - halfHeight);
+            if (t >= TRACK && t < TRACK + AIM + 10) {
+                double k = Math.min(1, (t - TRACK) / AIM);
+                g.setColor(new Color(255, 50, 40, (int) (80 + 120 * k)));
+                Stroke old = g.getStroke();
+                g.setStroke(new BasicStroke(3));
+                int r = (int) (60 - 26 * k);
+                g.drawOval(cx - r, (int) Level.GROUND_Y - r / 3, r * 2, r * 2 / 3);
+                g.setStroke(old);
+            }
+            g.setColor(new Color(0x14161C));
+            g.fillRect(cx - 36, top - 2, 72, 92);
+            g.setColor(new Color(0xFBF8EE));
+            g.fillRect(cx - 34, top, 68, 88);
+            Fonts.outlined(g, "QUYẾT", Fonts.f12, cx, top + 14, 0xCD1628, 0xFBF8EE);
+            Fonts.outlined(g, "ĐỊNH", Fonts.f12, cx, top + 28, 0xCD1628, 0xFBF8EE);
+            g.setColor(new Color(0xD8D2C0));
+            for (int i = 0; i < 3; i++) g.fillRect(cx - 24, top + 40 + i * 9, 48, 2);
+            // The stamp: pink can be parried.
+            int sc = pink ? 0xFF5FA8 : 0xCD1628;
+            g.setColor(new Color(sc));
+            Stroke old = g.getStroke();
+            g.setStroke(new BasicStroke(3));
+            g.drawRoundRect(cx - 28, top + 62, 56, 20, 6, 6);
+            g.setStroke(old);
+            Fonts.outlined(g, "ĐUỔI HỌC", Fonts.f12, cx, top + 72, sc, 0xFBF8EE);
         }
     }
 

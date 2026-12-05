@@ -71,7 +71,7 @@ final class NewtonCradle extends Entity {
             finish(world);
             return;
         }
-        if (!phase2 && hp < MAX_HEALTH / 2 && !world.easy()) {
+        if (!phase2 && hp < MAX_HEALTH / 2) {
             phase2 = true;
             world.announce("Hai quả cùng lúc!");
         }

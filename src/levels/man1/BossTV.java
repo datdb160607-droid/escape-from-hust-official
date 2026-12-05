@@ -29,6 +29,7 @@ final class BossTV extends Entity {
     private double hidden;            // "404": invisible and untouchable
     private double dying = -1;
     private double formatCountdown;
+    private double stun;              // Lớp tài năng: parried the pink Del key
     private final List<Entity> owned = new ArrayList<>();
 
     // Body layout (world units).
@@ -91,7 +92,7 @@ final class BossTV extends Entity {
             return;
         }
 
-        int wanted = phaseFor(health, world.easy());
+        int wanted = phaseFor(health);
         if (wanted != phase) {
             phase = wanted;
             phaseShift = 1.3;
@@ -107,6 +108,10 @@ final class BossTV extends Entity {
             phaseShift -= dt;
             return;
         }
+        if (stun > 0) {
+            stun -= dt;
+            return;
+        }
         if (phase == 4 && formatCountdown > 0) {
             formatCountdown -= dt;
             return;
@@ -118,20 +123,18 @@ final class BossTV extends Entity {
         }
     }
 
-    private static int phaseFor(double health, boolean easy) {
+    private static int phaseFor(double health) {
         if (health > PHASE_FLOOR[0]) return 1;
         if (health > PHASE_FLOOR[1]) return 2;
-        if (health > PHASE_FLOOR[2] || easy) return 3;
+        if (health > PHASE_FLOOR[2]) return 3;
         return 4;
     }
 
     @Override
     void damage(double amount, World world) {
         if (!shootable) return;
-        super.damage(amount, world);
-        // Thường ends after phase 3; Khó plays "Format C:" down to zero.
-        double end = world.easy() ? PHASE_FLOOR[2] : 0;
-        if (health <= end) {
+        super.damage(stun > 0 ? amount * 1.5 : amount, world);
+        if (health <= 0) {
             dead = false;              // play the breakdown before vanishing
             startDying(world);
         }
@@ -183,8 +186,11 @@ final class BossTV extends Entity {
                 }
             }
             default -> {
-                // Format C: the floor cracks, code keeps coming.
-                if (step % 2 == 0) {
+                // Format C: the floor cracks, code keeps coming. Lớp tài năng adds Ctrl + Alt + Del.
+                if (world.talent() && step % 3 == 2) {
+                    ctrlAltDel(world);
+                    attackTimer = 4.4;
+                } else if (step % 2 == 0) {
                     segfault(world);
                     attackTimer = 2.3;
                 } else {
@@ -268,6 +274,24 @@ final class BossTV extends Entity {
         spawn(world, new PlugLunge(tvLeft, arenaLeft, Level.GROUND_Y - 150, 1.2));
     }
 
+    // Three giant keys slam the three parts of the floor one after another; the last one is pink.
+    private void ctrlAltDel(World world) {
+        world.banner("CTRL + ALT + DEL", 1.2);
+        double left = arenaLeft + 20, width = (tvLeft - 20 - left) / 3;
+        int first = random.nextInt(3), dir = random.nextBoolean() ? 1 : -1;
+        String[] keys = {"Ctrl", "Alt", "Del"};
+        for (int i = 0; i < 3; i++) {
+            int zone = ((first + dir * i) % 3 + 3) % 3;
+            spawn(world, new KeySlam(this, left + width * (zone + 0.5), width / 2, keys[i], 0.4 + i * 0.6, i == 2));
+        }
+    }
+
+    void stun(World world) {
+        stun = 2.0;
+        for (Entity e : owned) if (e instanceof KeySlam) e.dead = true;
+        world.banner("TV ĐƠ MÁY!", 1.2);
+    }
+
     private void segfault(World world) {
         int sectors = 4;
         double width = (tvLeft - arenaLeft) / sectors;
@@ -283,6 +307,7 @@ final class BossTV extends Entity {
         int ox = (int) Math.round(-cameraX);
         drawCables(g, ox);
         drawCase(g, ox);
+        if (stun > 0) Fonts.outlined(g, "@ @  đơ máy", Fonts.f24, (screenL + screenR) / 2 - cameraX, tvTop - 24, 0xFFE066, INK);
         drawCabinet(g, ox);
         drawScreen(g, ox);
         drawAntennas(g, ox);
@@ -1045,6 +1070,72 @@ final class BossTV extends Entity {
     }
 
     // Segmentation fault: a floor sector cracks (warning), then sparks for a moment
+    // One giant key of Ctrl + Alt + Del: a red shadow, a slam, a moment down, then up again
+    static final class KeySlam extends Entity {
+        private static final double WARN = 0.8, DOWN = 0.5, UP = 0.35, HEIGHT = 100;
+        private final BossTV tv;
+        private final String label;
+        private final boolean pink;
+        private double delay, t, top = -HEIGHT;
+
+        KeySlam(BossTV tv, double x, double halfW, String label, double delay, boolean pink) {
+            super(x, Level.GROUND_Y - HEIGHT / 2, halfW - 6, HEIGHT / 2);
+            this.tv = tv;
+            this.label = label;
+            this.delay = delay;
+            this.pink = pink;
+        }
+
+        @Override
+        void update(double dt, World world) {
+            if (delay > 0) { delay -= dt; return; }
+            t += dt;
+            double ground = Level.GROUND_Y - HEIGHT;
+            if (t < WARN) {
+                top = -HEIGHT;
+            } else if (top < ground && t < WARN + DOWN) {
+                top = Math.min(ground, top + 1800 * dt);
+                if (top >= ground) world.effect(Effect.Kind.BOOM, x, Level.GROUND_Y - 10);
+            } else if (t < WARN + DOWN + 0.25) {
+                top = ground;
+            } else {
+                top -= HEIGHT * 4 * dt / UP;
+                if (top < -HEIGHT) dead = true;
+            }
+            y = top + HEIGHT / 2;
+            boolean live = t >= WARN && t < WARN + DOWN + 0.25;
+            harmful = live;
+            parryable = pink && live;
+        }
+
+        @Override
+        void parried(World world) {
+            dead = true;
+            world.effect(Effect.Kind.PARRY, x, y);
+            tv.stun(world);
+        }
+
+        @Override
+        void render(Graphics2D g, double cameraX, double clock) {
+            if (delay > 0) return;
+            int cx = (int) Math.round(x - cameraX), w = (int) halfWidth;
+            if (t < WARN + DOWN) {
+                double k = Math.min(1, t / WARN);
+                g.setColor(new Color(255, 50, 40, (int) (70 + 110 * k)));
+                g.fillOval(cx - (int) (w * k), (int) Level.GROUND_Y - 8, (int) (w * 2 * k), 16);
+            }
+            int ty = (int) Math.round(top);
+            if (ty + HEIGHT < 0) return;
+            g.setColor(new Color(INK));
+            g.fillRoundRect(cx - w - 4, ty - 4, w * 2 + 8, (int) HEIGHT + 8, 18, 18);
+            g.setColor(new Color(pink ? 0xFF5FA8 : 0xE9E6DC));
+            g.fillRoundRect(cx - w, ty, w * 2, (int) HEIGHT, 14, 14);
+            g.setColor(new Color(pink ? 0xD9408A : 0xB9B4A6));
+            g.fillRect(cx - w + 4, ty + (int) HEIGHT - 16, w * 2 - 8, 12);
+            Fonts.outlined(g, label, Fonts.f36, cx, ty + HEIGHT / 2 - 6, pink ? 0xFFFFFF : 0x2A2D33, INK);
+        }
+    }
+
     static final class FloorCrack extends Entity {
         private double t;
         private static final double WARN = 1.0, ACTIVE = 1.2;

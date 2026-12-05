@@ -14,6 +14,7 @@ public class CasioTest {
         LevelScreen s = new LevelScreen(new GameAssets(), level, () -> 60.0);
         s.hero().setLoadout(new Loadout(Weapon.valueOf(weapon), Weapon.TIMES, Passive.NONE));
         if (a.length > 3 && a[3].equals("talent")) s.setTalent(true);
+        if (a.length > 3 && a[3].equals("easy")) s.setEasy(true);
         s.teleport(Level2.ARENA_LEFT - 60);
         Controls c = new Controls();
         CasioBoss boss = null;

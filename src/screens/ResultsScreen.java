@@ -30,7 +30,7 @@ final class ResultsScreen implements Screen {
         double hearts = 2.5 * r.health() / Math.max(1, r.maxHealth());
         double parry = 2.0 * Math.min(3, r.parries()) / 3.0;
         double cards = 1.5 * Math.min(6, r.cardsUsed()) / 6.0;
-        double difficulty = r.easy() ? 0.5 : 2;
+        double difficulty = r.easy() ? 1 : 2;
         return Math.round((time + hearts + parry + cards + difficulty) * 2) / 2.0;
     }
 

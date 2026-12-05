@@ -38,8 +38,11 @@ Trước mỗi màn chọn 2 vũ khí (Tab để đổi) và 1 nội tại. Phí
 - Mỗi màn có 3 lần hồi sinh ở bảng "Điểm danh" gần nhất, mỗi lần chết là một mức cảnh cáo. Chết lần thứ tư thì bị đuổi học.
 - Chạm bảng Điểm danh lần đầu hồi 1 tim. Hạ mini-boss hay boss thì hiện bảng "Điểm tích cực", chạm vào hồi 1 tim.
 - Mỗi màn giấu 5 Điểm cộng, qua màn lần đầu được thêm 2. Điểm cộng dùng để mua đồ ở Căng tin và không mất khi chết.
-- Ba mức: Thường (boss bỏ phase cuối), Khó (đầy đủ), Lớp tài năng (mở khi qua cả 3 màn ở mức Khó; boss và mini-boss trâu hơn khoảng 35% và ra đòn nhanh hơn khoảng 20%).
-- Bảng điểm sau màn chấm thang 10 theo thời gian, tim còn lại, số lần parry, số thẻ đã dùng và độ khó.
+- Ba mức, mức nào boss cũng đủ phase:
+  - Thường: boss và mini-boss chậm hơn 15%, nhận thêm 20% sát thương.
+  - Khó: đúng như thiết kế.
+  - Lớp tài năng (mở khi qua cả 3 màn ở mức Khó): boss và mini-boss trâu hơn khoảng 35%, nhanh hơn 10%. Ở phase cuối, mỗi boss có thêm một đòn riêng: TV "Ctrl + Alt + Del" (ba phím khổng lồ đập xuống, phím Del hồng parry thì TV đơ máy), Casio "Chia cho 0" (laser chạy theo hình số 8), Cây táo "Vạn vật hấp dẫn" (hút người chơi lại gần, táo bay vòng quanh, parry táo vàng để tắt), thầy GOAT "Quyết định đuổi học" (ba tờ quyết định đóng dấu xuống, parry con dấu hồng thì xé hết).
+- Bảng điểm sau màn chấm thang 10 theo thời gian, tim còn lại, số lần parry, số thẻ đã dùng và độ khó (Thường 1 điểm, Khó và Lớp tài năng 2 điểm).
 
 ## Màn 1: Nhập môn Lập trình
 

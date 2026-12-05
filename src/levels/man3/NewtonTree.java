@@ -67,7 +67,7 @@ final class NewtonTree extends Entity {
             }
             return;
         }
-        int wanted = health > PHASE_FLOOR[0] ? 1 : health > PHASE_FLOOR[1] ? 2 : health > PHASE_FLOOR[2] || world.easy() ? 3 : 4;
+        int wanted = health > PHASE_FLOOR[0] ? 1 : health > PHASE_FLOOR[1] ? 2 : health > PHASE_FLOOR[2] ? 3 : 4;
         if (wanted != phase) {
             phase = wanted;
             phaseShift = 1.4;
@@ -122,8 +122,7 @@ final class NewtonTree extends Entity {
     void damage(double amount, World world) {
         if (!shootable) return;
         super.damage(amount, world);
-        double end = world.easy() ? PHASE_FLOOR[2] : 0;
-        if (health <= end) {
+        if (health <= 0) {
             dead = false;
             health = Math.max(0, health);
             dying = 0;
@@ -154,40 +153,44 @@ final class NewtonTree extends Entity {
 
     private void attack(World world) {
         int s = step++;
-        double k = world.easy() ? 1.15 : 1.0;
         switch (phase) {
             case 1 -> {
-                if (s % 3 == 2) { rollingApple(world); attackTimer = 2.0 * k; }
-                else { appleRain(world, 4, 0.32); attackTimer = 2.4 * k; }
+                if (s % 3 == 2) { rollingApple(world); attackTimer = 2.0; }
+                else { appleRain(world, 4, 0.32); attackTimer = 2.4; }
             }
             case 2 -> {
                 if (flipWarn > 0) { attackTimer = 0.4; return; }       // a fair moment around each flip
-                if (s % 3 == 2) { rollingApple(world); attackTimer = 2.2 * k; }
-                else { appleRain(world, 3, 0.36); attackTimer = 2.3 * k; }
+                if (s % 3 == 2) { rollingApple(world); attackTimer = 2.2; }
+                else { appleRain(world, 3, 0.36); attackTimer = 2.3; }
             }
             case 3 -> {
                 switch (s % 3) {
-                    case 0 -> { spawn(world, new Branch(arenaLeft, x - halfWidth, random.nextBoolean())); attackTimer = 2.2 * k; }
-                    case 1 -> { leafSpiral(world); attackTimer = 3.0 * k; }
-                    default -> { appleRain(world, 3, 0.3); attackTimer = 2.0 * k; }
+                    case 0 -> { spawn(world, new Branch(arenaLeft, x - halfWidth, random.nextBoolean())); attackTimer = 2.2; }
+                    case 1 -> { leafSpiral(world); attackTimer = 3.0; }
+                    default -> { appleRain(world, 3, 0.3); attackTimer = 2.0; }
                 }
             }
             default -> {
+                if (world.talent() && s % 3 == 2) {
+                    universalGravity(world);
+                    attackTimer = GravityWell.TOTAL + 0.6;
+                    return;
+                }
                 switch (s % 5) {
-                    case 0 -> { formulaLines(world); attackTimer = 2.6 * k; }
-                    case 1 -> { answers(world); attackTimer = 2.4 * k; }
+                    case 0 -> { formulaLines(world); attackTimer = 2.6; }
+                    case 1 -> { answers(world); attackTimer = 2.4; }
                     case 2 -> {
                         CasioBoss.GraphLaser.Kind[] kinds = CasioBoss.GraphLaser.Kind.values();
                         spawn(world, new CasioBoss.GraphLaser(arenaLeft, kinds[random.nextInt(kinds.length)], world.hero().x));
-                        attackTimer = 2.8 * k;
+                        attackTimer = 2.8;
                     }
                     case 3 -> {
                         boolean low = random.nextBoolean();
                         spawn(world, new BossTV.ScanBeam(arenaLeft, heroSpaceRight(), low, 0));
                         spawn(world, new BossTV.ScanBeam(arenaLeft, heroSpaceRight(), !low, 1.0));
-                        attackTimer = 2.8 * k;
+                        attackTimer = 2.8;
                     }
-                    default -> { appleRain(world, 5, 0.26); attackTimer = 2.4 * k; }
+                    default -> { appleRain(world, 5, 0.26); attackTimer = 2.4; }
                 }
             }
         }
@@ -242,6 +245,19 @@ final class NewtonTree extends Entity {
             double flight = 0.9 + i * 0.1;
             double vx = (tx - sx) / flight, vy = (ty - sy) / flight - 900 * flight / 2;
             spawn(world, new CasioBoss.FlyingKey(sx, sy, vx, vy, abcd[i], i == right, i * 0.15));
+        }
+    }
+
+    // Lớp tài năng: "Vạn vật hấp dẫn", the paper pulls the hero in while apples circle it.
+    private void universalGravity(World world) {
+        world.banner("VẠN VẬT HẤP DẪN", 1.2);
+        GravityWell well = new GravityWell(this);
+        spawn(world, well);
+        int pink = random.nextInt(8);
+        for (int i = 0; i < 8; i++) {
+            OrbitApple apple = new OrbitApple(well, i * Math.PI / 4, i == pink);
+            well.apples.add(apple);
+            spawn(world, apple);
         }
     }
 
@@ -464,6 +480,97 @@ final class NewtonTree extends Entity {
     }
 
     // A leaf flying out of the canopy along a spiral
+    // Pulls the hero towards the tree for a few seconds; ends early if the golden apple is parried
+    static final class GravityWell extends Entity {
+        static final double WARN = 0.8, PULL = 4.0, TOTAL = WARN + PULL;
+        private static final double STRENGTH = 230;
+        final List<OrbitApple> apples = new ArrayList<>();
+        final double cx, cy, radius = 230;
+        private double t;
+
+        GravityWell(NewtonTree tree) {
+            super(tree.x, 330, 0, 0);
+            cx = tree.x;
+            cy = 330;
+        }
+
+        double time() {
+            return t;
+        }
+
+        void end(World world) {
+            if (dead) return;
+            dead = true;
+            for (OrbitApple a : apples) {
+                a.dead = true;
+                world.effect(Effect.Kind.SHATTER, a.x, a.y);
+            }
+        }
+
+        @Override
+        void update(double dt, World world) {
+            t += dt;
+            if (t >= WARN) {
+                Hero h = world.hero();
+                h.nudge(Math.signum(cx - h.x) * STRENGTH * dt);
+            }
+            if (t >= TOTAL) end(world);
+        }
+
+        @Override
+        void render(Graphics2D g, double cameraX, double clock) {
+            int x0 = (int) (cx - cameraX);
+            g.setColor(new Color(150, 90, 230, t < WARN ? 150 : 80));
+            for (int i = 0; i < 3; i++) {
+                double k = ((clock * -0.9 + i / 3.0) % 1 + 1) % 1;
+                int r = (int) (60 + k * 520);
+                g.drawOval(x0 - r, (int) cy - r / 2, 2 * r, r);
+            }
+            if (t >= WARN) {
+                g.setColor(new Color(200, 150, 255, 160));
+                for (int i = 0; i < 6; i++) {
+                    int ax = x0 - 140 - ((int) (clock * 260) + i * 90) % 520, ay = 300 + (i % 3) * 60;
+                    g.fillPolygon(new int[]{ax + 10, ax - 2, ax - 2}, new int[]{ay, ay - 6, ay + 6}, 3);
+                }
+            }
+        }
+    }
+
+    // An apple circling the tree during Vạn vật hấp dẫn; the golden one can be parried to end it
+    static final class OrbitApple extends Entity {
+        private final GravityWell well;
+        private final double phase;
+
+        OrbitApple(GravityWell well, double phase, boolean pink) {
+            super(well.cx, well.cy, 14, 14);
+            this.well = well;
+            this.phase = phase;
+            parryable = pink;
+        }
+
+        @Override
+        void update(double dt, World world) {
+            double t = well.time();
+            double grow = Math.min(1, t / GravityWell.WARN);
+            double a = phase + t * 1.6;
+            x = well.cx + Math.cos(a) * well.radius * grow;
+            y = well.cy + Math.sin(a) * well.radius * grow * 0.75;
+            harmful = t >= GravityWell.WARN;
+            if (well.dead) dead = true;
+        }
+
+        @Override
+        void parried(World world) {
+            world.effect(Effect.Kind.PARRY, x, y);
+            well.end(world);
+        }
+
+        @Override
+        void render(Graphics2D g, double cameraX, double clock) {
+            Apple.drawApple(g, (int) Math.round(x - cameraX), (int) Math.round(y), 16, parryable);
+        }
+    }
+
     static final class Leaf extends Entity {
         private final double ox, oy, angle0;
         private final int turn;

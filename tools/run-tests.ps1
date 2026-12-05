@@ -18,7 +18,7 @@ $runs = @(
     @("FlowTest", $false, $out), @("FlowTest2", $false, $out), @("FlowTest3", $false, $out),
     @("TutorialBot", $true), @("CombatBot", $true), @("CombatBot3", $true),
     @("L2Physics", $true), @("L3Physics", $true), @("CageTest", $true, $out),
-    @("SnakeTest", $true, $out), @("CradleTest", $true, $out), @("CasioTest", $true, $out), @("GoatBot", $true, "practice"), @("TreeTest", $true, $out)
+    @("SnakeTest", $true, $out), @("CradleTest", $true, $out), @("CasioTest", $true, $out), @("GoatBot", $true, "practice"), @("TreeTest", $true, $out), @("SpecialMovesTest", $true, $out)
 )
 foreach ($r in $runs) {
     $name = $r[0]; $args = @(); if ($r[1]) { $args += $headless }

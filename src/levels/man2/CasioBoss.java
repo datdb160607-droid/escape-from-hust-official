@@ -69,7 +69,7 @@ final class CasioBoss extends Entity {
             }
             return;
         }
-        int wanted = health > PHASE_FLOOR[0] ? 1 : health > PHASE_FLOOR[1] ? 2 : health > PHASE_FLOOR[2] || world.easy() ? 3 : 4;
+        int wanted = health > PHASE_FLOOR[0] ? 1 : health > PHASE_FLOOR[1] ? 2 : health > PHASE_FLOOR[2] ? 3 : 4;
         if (wanted != phase) {
             phase = wanted;
             phaseShift = 1.4;
@@ -85,6 +85,8 @@ final class CasioBoss extends Entity {
         if (phase == 4) {
             // The battery flickers: mostly dark, a brief flash now and then.
             double flicker = (time % 1.7) < 0.12 ? 0.25 : 0.9;
+            // The ∞ laser lights the room up while it runs.
+            for (Entity e : owned) if (e instanceof InfinityLaser && !e.dead) flicker = 0.4;
             world.setDarkness(flicker, screenX(), screenY());
         }
         if (phaseShift > 0) {
@@ -100,8 +102,7 @@ final class CasioBoss extends Entity {
     void damage(double amount, World world) {
         if (!shootable) return;
         super.damage(amount, world);
-        double end = world.easy() ? PHASE_FLOOR[2] : 0;
-        if (health <= end) {
+        if (health <= 0) {
             dead = false;
             health = Math.max(0, health);
             dying = 0;
@@ -132,29 +133,29 @@ final class CasioBoss extends Entity {
 
     private void attack(World world) {
         int s = step++;
-        double k = world.easy() ? 1.15 : 1.0;
         switch (phase) {
             case 1 -> {
-                if (s % 2 == 0) { keyVolley(world, 3); attackTimer = 2.6 * k; }
-                else { acSweep(world, s % 4 == 3 ? 2 : 1); attackTimer = 2.4 * k; }
+                if (s % 2 == 0) { keyVolley(world, 3); attackTimer = 2.6; }
+                else { acSweep(world, s % 4 == 3 ? 2 : 1); attackTimer = 2.4; }
             }
             case 2 -> {
                 switch (s % 3) {
-                    case 0 -> { graph(world, GraphLaser.Kind.SIN); attackTimer = 2.9 * k; }
-                    case 1 -> { keyVolley(world, 3); attackTimer = 2.2 * k; }
-                    default -> { graph(world, random.nextBoolean() ? GraphLaser.Kind.SQUARE : GraphLaser.Kind.INVERSE); attackTimer = 2.9 * k; }
+                    case 0 -> { graph(world, GraphLaser.Kind.SIN); attackTimer = 2.9; }
+                    case 1 -> { keyVolley(world, 3); attackTimer = 2.2; }
+                    default -> { graph(world, random.nextBoolean() ? GraphLaser.Kind.SQUARE : GraphLaser.Kind.INVERSE); attackTimer = 2.9; }
                 }
             }
             case 3 -> {
                 switch (s % 3) {
-                    case 0 -> { errorLetters(world); attackTimer = 3.0 * k; }
-                    case 1 -> { keyBugs(world); attackTimer = 2.8 * k; }
-                    default -> { keyVolley(world, 4); attackTimer = 2.4 * k; }
+                    case 0 -> { errorLetters(world); attackTimer = 3.0; }
+                    case 1 -> { keyBugs(world); attackTimer = 2.8; }
+                    default -> { keyVolley(world, 4); attackTimer = 2.4; }
                 }
             }
             default -> {
-                if (s % 2 == 0) { keyVolley(world, 3); attackTimer = 2.3 * k; }
-                else { acSweep(world, 1); attackTimer = 2.2 * k; }
+                if (world.talent() && s % 3 == 2) { divideByZero(world); attackTimer = InfinityLaser.TOTAL + 0.6; }
+                else if (s % 2 == 0) { keyVolley(world, 3); attackTimer = 2.3; }
+                else { acSweep(world, 1); attackTimer = 2.2; }
             }
         }
     }
@@ -177,6 +178,14 @@ final class CasioBoss extends Entity {
         pressed = 0.4;
         screen = "AC";
         for (int i = 0; i < waves; i++) spawn(world, new ShockWave(left - 10, i * 0.9));
+    }
+
+    // Lớp tài năng: "÷0 = ∞", a laser running round a figure of eight.
+    private void divideByZero(World world) {
+        screen = "÷0 = VÔ CỰC";
+        pressed = 0.4;
+        world.banner("CHIA CHO 0!", 1.2);
+        spawn(world, new InfinityLaser((arenaLeft + left) / 2, 290, (left - arenaLeft) / 2 - 30));
     }
 
     private void graph(World world, GraphLaser.Kind kind) {
@@ -463,6 +472,78 @@ final class CasioBoss extends Entity {
             g.setColor(new Color(LCD));
             g.fillRect(cx - 50, top, 100, 40);
             Fonts.outlined(g, letter, Fonts.f36, cx, top + 20, 0x1E2A18, LCD);
+        }
+    }
+
+    // ∞ drawn as a laser: dotted first, then the burning head runs round it twice with a short tail
+    static final class InfinityLaser extends Entity {
+        static final double WARN = 1.0, RUN = 4.0, TOTAL = WARN + RUN;
+        private static final double TAIL = 1.1, THICK = 12;
+        private final double cx, cy, a;
+        private double t;
+
+        InfinityLaser(double cx, double cy, double a) {
+            super(cx, cy, a, a / 3 + 10);
+            this.cx = cx;
+            this.cy = cy;
+            this.a = a;
+        }
+
+        // Point of the figure of eight at angle u.
+        private double[] at(double u) {
+            double s = Math.sin(u), c = Math.cos(u), d = 1 + s * s;
+            return new double[]{cx + a * c / d, cy + a * s * c / d};
+        }
+
+        private double head() {
+            return Math.PI / 2 + (t - WARN) / RUN * 4 * Math.PI;
+        }
+
+        @Override
+        void update(double dt, World world) {
+            t += dt;
+            harmful = t >= WARN;
+            if (t >= TOTAL) dead = true;
+        }
+
+        @Override
+        boolean overlaps(double ox, double oy, double hw, double hh) {
+            if (!harmful) return false;
+            double h = head();
+            for (double u = h - TAIL; u <= h; u += 0.04) {
+                double[] p = at(u);
+                if (Math.abs(p[0] - ox) < hw + THICK / 2 && Math.abs(p[1] - oy) < hh + THICK / 2) return true;
+            }
+            return false;
+        }
+
+        @Override
+        void render(Graphics2D g, double cameraX, double clock) {
+            g.setColor(new Color(255, 120, 90, t < WARN ? (int) (110 + 100 * Math.abs(Math.sin(clock * 10))) : 70));
+            for (double u = 0; u < 2 * Math.PI; u += 0.06) {
+                double[] p = at(u);
+                g.fillRect((int) (p[0] - cameraX) - 2, (int) p[1] - 2, 4, 4);
+            }
+            if (t < WARN) {
+                Fonts.outlined(g, "÷0 = VÔ CỰC", Fonts.f24, cx - cameraX, cy - a / 3 - 30, 0xFFB09A, INK);
+                return;
+            }
+            Stroke old = g.getStroke();
+            double h = head();
+            for (int pass = 0; pass < 2; pass++) {
+                g.setStroke(new BasicStroke(pass == 0 ? (float) THICK + 6 : (float) THICK - 4, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g.setColor(pass == 0 ? new Color(255, 80, 60, 150) : new Color(255, 236, 220));
+                double[] prev = at(h - TAIL);
+                for (double u = h - TAIL + 0.05; u <= h; u += 0.05) {
+                    double[] p = at(u);
+                    g.drawLine((int) (prev[0] - cameraX), (int) prev[1], (int) (p[0] - cameraX), (int) p[1]);
+                    prev = p;
+                }
+            }
+            g.setStroke(old);
+            double[] p = at(h);
+            g.setColor(Color.WHITE);
+            g.fillOval((int) (p[0] - cameraX) - 9, (int) p[1] - 9, 18, 18);
         }
     }
 
