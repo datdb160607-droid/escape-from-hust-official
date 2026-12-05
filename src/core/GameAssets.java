@@ -24,15 +24,14 @@ final class GameAssets {
         return hero[row][column];
     }
 
-    // Running (or jumping) while shooting: the legs of a run frame under the upper body of a
-    // shooting frame, joined at the waist. up = aiming up-forward.
-    private final HeroFrame[][] runShoot = new HeroFrame[2][6];
+    // Running or jumping while shooting: the legs of one frame under the upper body of a shooting
+    // pose, joined at the waist (the sheet has no such frames of its own).
+    private final java.util.Map<Integer, HeroFrame> shooting = new java.util.HashMap<>();
 
-    HeroFrame runShootFrame(int runColumn, boolean up) {
-        int u = up ? 1 : 0;
+    HeroFrame shootingFrame(int legRow, int legColumn, int torsoRow, int torsoColumn) {
         if (hero == null) return null;
-        if (runShoot[u][runColumn] == null) runShoot[u][runColumn] = combine(hero[2][runColumn], hero[6][up ? 6 : 3]);
-        return runShoot[u][runColumn];
+        int key = ((legRow * 16 + legColumn) * 16 + torsoRow) * 16 + torsoColumn;
+        return shooting.computeIfAbsent(key, k -> combine(hero[legRow][legColumn], hero[torsoRow][torsoColumn]));
     }
 
     private static boolean jacket(int argb) {
@@ -43,6 +42,31 @@ final class GameAssets {
     private static boolean skin(int argb) {
         int r = (argb >> 16) & 255, g = (argb >> 8) & 255, b = argb & 255;
         return (argb >>> 24) != 0 && r > 180 && g > 120 && b > 80 && r > b + 40;
+    }
+
+    // The arm's pixels below the waist: arm-coloured pixels joined to the arm at the waist line.
+    private static boolean[][] armBelowWaist(BufferedImage cell, int waist) {
+        boolean[][] seen = new boolean[HERO_CELL_HEIGHT][HERO_CELL_WIDTH];
+        java.util.ArrayDeque<int[]> queue = new java.util.ArrayDeque<>();
+        for (int x = 0; x < HERO_CELL_WIDTH && waist > 0; x++)
+            if (arm(cell.getRGB(x, waist - 1)) && waist < HERO_CELL_HEIGHT && arm(cell.getRGB(x, waist))) { seen[waist][x] = true; queue.add(new int[]{x, waist}); }
+        while (!queue.isEmpty()) {
+            int[] q = queue.poll();
+            for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                int nx = q[0] + d[0], ny = q[1] + d[1];
+                if (nx < 0 || ny < waist || nx >= HERO_CELL_WIDTH || ny >= HERO_CELL_HEIGHT || seen[ny][nx]) continue;
+                if (!arm(cell.getRGB(nx, ny))) continue;
+                seen[ny][nx] = true;
+                queue.add(new int[]{nx, ny});
+            }
+        }
+        return seen;
+    }
+
+    // Sleeve, its dark red outline, or the hand.
+    private static boolean arm(int argb) {
+        int r = (argb >> 16) & 255, g = (argb >> 8) & 255, b = argb & 255;
+        return jacket(argb) || skin(argb) || (argb >>> 24) != 0 && r > g + 20 && r > b && r <= 110;
     }
 
     private static boolean trousers(int argb) {
@@ -81,17 +105,19 @@ final class GameAssets {
         BufferedImage low = legs.image(), high = torso.image();
         int wl = waist(low), wh = waist(high);
         int dx = (int) Math.round(hips(low, wl) - hips(high, wh)), dy = wl - wh;
+        boolean[][] reach = armBelowWaist(high, wh);
         BufferedImage out = new BufferedImage(HERO_CELL_WIDTH, HERO_CELL_HEIGHT, BufferedImage.TYPE_INT_ARGB);
         for (int y = wl; y < HERO_CELL_HEIGHT; y++)
             for (int x = 0; x < HERO_CELL_WIDTH; x++) {
                 int p = low.getRGB(x, y);
-                if (y < wl + 14 && skin(p)) continue;          // the run frame's swinging hand at the hip
+                if (y < wl + 32 && arm(p)) continue;            // the leg frame's own arm hanging by the hips
                 out.setRGB(x, y, p);
             }
-        for (int y = 0; y < wh; y++)
+        for (int y = 0; y < HERO_CELL_HEIGHT; y++)
             for (int x = 0; x < HERO_CELL_WIDTH; x++) {
                 int p = high.getRGB(x, y), tx = x + dx, ty = y + dy;
                 if ((p >>> 24) == 0 || tx < 0 || tx >= HERO_CELL_WIDTH || ty < 0 || ty >= HERO_CELL_HEIGHT) continue;
+                if (y >= wh && !reach[y][x]) continue;           // below the waist only the arm comes along
                 out.setRGB(tx, ty, p);
             }
         int top = HERO_CELL_HEIGHT, bottom = -1;

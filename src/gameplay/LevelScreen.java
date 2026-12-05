@@ -880,9 +880,12 @@ final class LevelScreen implements Screen, World {
         }
         if (hero.invulnerable() && !hero.usingSpecial() && ((int) (hero.invulnerableTime() * 12)) % 2 == 0) return;
         int[] cell = heroCell();
-        boolean runShoot = hero.running() && hero.shootingPose() && !hero.dashing() && !hero.usingSpecial() && !hero.ducking();
+        // Running or in the air while shooting: legs of that frame, upper body of the shooting pose for the aim.
+        boolean airborne = !hero.grounded() && cell[0] == 8;
+        boolean runShoot = hero.shootingPose() && !hero.dashing() && !hero.usingSpecial() && !hero.ducking()
+            && (hero.running() || airborne);
         GameAssets.HeroFrame frame = runShoot
-            ? assets.runShootFrame((int) (hero.runPhase() * 6) % 6, hero.aimY() < 0)
+            ? assets.shootingFrame(cell[0], airborne ? 2 : cell[1], aimTorso()[0], aimTorso()[1])      // in the air: the rising legs (no hanging arm)
             : assets.heroFrame(cell[0], cell[1]);
         if (frame == null) return;
         double anchorY = hero.grounded() || hero.dashing() || hero.usingSpecial()
@@ -897,8 +900,6 @@ final class LevelScreen implements Screen, World {
         g.setComposite(old);
         if (runShoot) {
             drawMuzzleFlash(g);
-        } else if (hero.shootingPose() && !hero.dashing() && !hero.usingSpecial() && !hero.ducking() && !hero.grounded()) {
-            drawShootingArm(g);
         }
         if (hero.locked()) {
             // Aim marker while standing locked.
@@ -906,36 +907,6 @@ final class LevelScreen implements Screen, World {
             g.setColor(new Color(0xF3C309));
             g.fillRect((int) ax - 3, (int) ay - 3, 6, 6);
         }
-    }
-
-    private void drawShootingArm(Graphics2D g) {
-        double sx = sx(hero.x + hero.facing() * 3), sy = hero.y - 60 * hero.gravity();
-        double mx = sx(hero.muzzleX()), my = hero.muzzleY();
-        double dx = mx - sx, dy = my - sy, len = Math.max(1, Math.hypot(dx, dy));
-        double hx = mx - dx / len * 12, hy = my - dy / len * 12;
-        // Pixel-stepped sleeve: squares of the jacket colours along the arm, outlined.
-        int steps = (int) Math.max(1, Math.hypot(hx - sx, hy - sy) / 1.5);
-        for (int pass = 0; pass < 3; pass++) {
-            int size = pass == 0 ? 8 : pass == 1 ? 6 : 2;
-            g.setColor(new Color(pass == 0 ? 0x2A0A0E : pass == 1 ? 0xB0141F : 0xE0383C));
-            for (int i = 0; i <= steps; i++) {
-                double k = i / (double) steps;
-                int px = (int) Math.round(sx + (hx - sx) * k), py = (int) Math.round(sy + (hy - sy) * k) - (pass == 2 ? 2 : 0);
-                if (pass == 2 && k > 0.8) continue;
-                g.fillRect(px - size / 2, py - size / 2, size, size);
-            }
-        }
-        // White cuff stripe, then the fist.
-        int cx = (int) Math.round(sx + (hx - sx) * 0.9), cy = (int) Math.round(sy + (hy - sy) * 0.9);
-        g.setColor(new Color(0xF2F2F2));
-        g.fillRect(cx - 3, cy - 3, 6, 6);
-        g.setColor(new Color(0x2A0A0E));
-        g.fillRect((int) hx - 4, (int) hy - 4, 9, 9);
-        g.setColor(new Color(0xF0C29A));
-        g.fillRect((int) hx - 3, (int) hy - 3, 7, 7);
-        g.setColor(new Color(0xD09A76));
-        g.fillRect((int) hx - 3, (int) hy + 2, 7, 2);
-        drawMuzzleFlash(g);
     }
 
     private void drawMuzzleFlash(Graphics2D g) {
@@ -946,6 +917,13 @@ final class LevelScreen implements Screen, World {
         g.fillPolygon(new int[]{fx - 7, fx, fx + 7, fx}, new int[]{fy, fy - 7, fy, fy + 7}, 4);
         g.setColor(Color.WHITE);
         g.fillRect(fx - 2, fy - 2, 4, 4);
+    }
+
+    // The shooting pose whose arm points the way the hero aims.
+    private int[] aimTorso() {
+        if (hero.aimY() < 0) return hero.aimX() == 0 ? new int[]{3, 1} : new int[]{6, 6};
+        if (hero.aimY() > 0) return new int[]{7, 1};
+        return new int[]{6, 3};
     }
 
     private int[] heroCell() {
