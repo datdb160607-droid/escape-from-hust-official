@@ -24,11 +24,11 @@ final class Controls {
         bindings.put(Action.RIGHT, KeyEvent.VK_RIGHT);
         bindings.put(Action.UP, KeyEvent.VK_UP);
         bindings.put(Action.DOWN, KeyEvent.VK_DOWN);
-        bindings.put(Action.JUMP, KeyEvent.VK_Z);
-        bindings.put(Action.SHOOT, KeyEvent.VK_X);
+        bindings.put(Action.JUMP, KeyEvent.VK_SPACE);
+        bindings.put(Action.SHOOT, KeyEvent.VK_Z);
         bindings.put(Action.DASH, KeyEvent.VK_SHIFT);
         bindings.put(Action.LOCK, KeyEvent.VK_C);
-        bindings.put(Action.SPECIAL, KeyEvent.VK_V);
+        bindings.put(Action.SPECIAL, KeyEvent.VK_X);
         bindings.put(Action.SWAP, KeyEvent.VK_TAB);
         bindings.put(Action.PAUSE, KeyEvent.VK_ESCAPE);
         bindings.put(Action.CONFIRM, KeyEvent.VK_ENTER);

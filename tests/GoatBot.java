@@ -22,8 +22,8 @@ public class GoatBot {
         while (ticks < 60 * 240 && !done[0] && !s.expelledNow()) {
             for (Entity e : s.entities()) if (e instanceof GoatBoss b) boss = b;
             if (boss != null && boss.phase() == 2 && p2 < 0) p2 = ticks;
-            for (int k : new int[]{KeyEvent.VK_LEFT, KeyEvent.VK_RIGHT, KeyEvent.VK_UP, KeyEvent.VK_C, KeyEvent.VK_V}) c.keyReleased(k);
-            c.keyPressed(KeyEvent.VK_X);
+            for (int k : new int[]{KeyEvent.VK_LEFT, KeyEvent.VK_RIGHT, KeyEvent.VK_UP, KeyEvent.VK_C, KeyEvent.VK_X}) c.keyReleased(k);
+            c.keyPressed(KeyEvent.VK_Z);
             boolean jump = false;
             int move = 0;
             double home = 280;
@@ -40,10 +40,10 @@ public class GoatBot {
             if (move < 0) c.keyPressed(KeyEvent.VK_LEFT);
             // Aim up-right at him while standing still.
             if (move == 0) { c.keyPressed(KeyEvent.VK_C); c.keyPressed(KeyEvent.VK_UP); c.keyPressed(KeyEvent.VK_RIGHT); }
-            if (jump && h.grounded() && !zHeld) { c.keyPressed(KeyEvent.VK_Z); zHeld = true; }
-            else if (zHeld && (h.grounded() || h.verticalSpeed() > 0)) { c.keyReleased(KeyEvent.VK_Z); zHeld = false; }
-            else if (!zHeld && !h.grounded() && ticks % 5 == 0) { c.keyPressed(KeyEvent.VK_Z); zHeld = true; }
-            if (h.cards() >= 1 && move == 0) c.keyPressed(KeyEvent.VK_V);
+            if (jump && h.grounded() && !zHeld) { c.keyPressed(KeyEvent.VK_SPACE); zHeld = true; }
+            else if (zHeld && (h.grounded() || h.verticalSpeed() > 0)) { c.keyReleased(KeyEvent.VK_SPACE); zHeld = false; }
+            else if (!zHeld && !h.grounded() && ticks % 5 == 0) { c.keyPressed(KeyEvent.VK_SPACE); zHeld = true; }
+            if (h.cards() >= 1 && move == 0) c.keyPressed(KeyEvent.VK_X);
             s.update(1 / 60.0, c);
             c.endTick();
             ticks++;

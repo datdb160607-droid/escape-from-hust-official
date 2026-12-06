@@ -32,7 +32,7 @@ public class TutorialBot {
             switch (p) {
                 case "run+jump", "exit" -> {
                     hold(c, KeyEvent.VK_RIGHT);
-                    if (h.grounded() && (stuck > 0.1 || blockedAhead(s))) jump(c, h); else hold(c, KeyEvent.VK_Z);
+                    if (h.grounded() && (stuck > 0.1 || blockedAhead(s))) jump(c, h); else hold(c, KeyEvent.VK_SPACE);
                 }
                 case "duck" -> {
                     boolean plane = false;
@@ -43,12 +43,12 @@ public class TutorialBot {
                 case "dash gap" -> {
                     hold(c, KeyEvent.VK_RIGHT);
                     if (h.grounded() && h.x > 2150 && h.x < 2200) jump(c, h);
-                    else if (!h.grounded() && !h.doubleJumpUsed() && h.verticalSpeed() > -100) retap(c, KeyEvent.VK_Z);
+                    else if (!h.grounded() && !h.doubleJumpUsed() && h.verticalSpeed() > -100) retap(c, KeyEvent.VK_SPACE);
                     else if (!h.grounded() && h.doubleJumpUsed() && h.verticalSpeed() > -100 && h.x < 2450)
                         tap(c, KeyEvent.VK_SHIFT);
-                    else hold(c, KeyEvent.VK_Z);
+                    else hold(c, KeyEvent.VK_SPACE);
                 }
-                case "shoot" -> { if (h.x < 3700) hold(c, KeyEvent.VK_RIGHT); hold(c, KeyEvent.VK_X); }
+                case "shoot" -> { if (h.x < 3700) hold(c, KeyEvent.VK_RIGHT); hold(c, KeyEvent.VK_Z); }
                 case "parry" -> {
                     // Steer: stop drifting while directly above the next pink orb so we fall onto it.
                     Entity next = null;
@@ -59,21 +59,21 @@ public class TutorialBot {
                     if (h.grounded() && h.x > 4300) jump(c, h);
                     else if (h.grounded() && stuck > 0.1) jump(c, h);
                     if (!h.grounded()) {
-                        hold(c, KeyEvent.VK_Z);
+                        hold(c, KeyEvent.VK_SPACE);
                         for (Entity e : s.entities())
                             if (e.parryable && h.verticalSpeed() > -200
                                     && e.overlaps(h.x, h.bodyCenterY(), Hero.HALF_WIDTH + 8, h.height() / 2 + 8))
-                                retap(c, KeyEvent.VK_Z);
+                                retap(c, KeyEvent.VK_SPACE);
                     }
                 }
                 case "special" -> {
                     hold(c, KeyEvent.VK_RIGHT);
-                    if (stuck > 0.2 && h.cards() >= 1) { tap(c, KeyEvent.VK_V); specials++; }
-                    else if (stuck > 0.2) hold(c, KeyEvent.VK_X);
+                    if (stuck > 0.2 && h.cards() >= 1) { tap(c, KeyEvent.VK_X); specials++; }
+                    else if (stuck > 0.2) hold(c, KeyEvent.VK_Z);
                 }
                 case "lock aim" -> {
                     if (h.x < 5890) hold(c, KeyEvent.VK_RIGHT);
-                    else { hold(c, KeyEvent.VK_C); hold(c, KeyEvent.VK_UP); hold(c, KeyEvent.VK_RIGHT); hold(c, KeyEvent.VK_X); }
+                    else { hold(c, KeyEvent.VK_C); hold(c, KeyEvent.VK_UP); hold(c, KeyEvent.VK_RIGHT); hold(c, KeyEvent.VK_Z); }
                 }
             }
             s.update(1 / 60.0, c);
@@ -92,7 +92,7 @@ public class TutorialBot {
     static final java.util.Set<Integer> held = new java.util.HashSet<>();
 
     static void release(Controls c) {
-        for (int k : new int[]{KeyEvent.VK_RIGHT, KeyEvent.VK_LEFT, KeyEvent.VK_DOWN, KeyEvent.VK_UP, KeyEvent.VK_X, KeyEvent.VK_C}) {
+        for (int k : new int[]{KeyEvent.VK_RIGHT, KeyEvent.VK_LEFT, KeyEvent.VK_DOWN, KeyEvent.VK_UP, KeyEvent.VK_Z, KeyEvent.VK_C}) {
             c.keyReleased(k);
         }
     }
@@ -103,7 +103,7 @@ public class TutorialBot {
 
     static void retap(Controls c, int k) { c.keyReleased(k); c.keyPressed(k); }
 
-    static void jump(Controls c, Hero h) { c.keyReleased(KeyEvent.VK_Z); c.keyPressed(KeyEvent.VK_Z); }
+    static void jump(Controls c, Hero h) { c.keyReleased(KeyEvent.VK_SPACE); c.keyPressed(KeyEvent.VK_SPACE); }
 
     static boolean blockedAhead(LevelScreen s) {
         Hero h = s.hero();

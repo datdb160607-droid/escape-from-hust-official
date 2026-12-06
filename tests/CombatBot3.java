@@ -10,10 +10,10 @@ public class CombatBot3 {
         int ticks = 0, hits = 0, lastHealth = h.health();
         double matrixStart = -1, matrixEnd = -1;
         boolean wasLocked = false;
-        int[] all = {KeyEvent.VK_LEFT, KeyEvent.VK_RIGHT, KeyEvent.VK_UP, KeyEvent.VK_DOWN, KeyEvent.VK_C, KeyEvent.VK_X};
+        int[] all = {KeyEvent.VK_LEFT, KeyEvent.VK_RIGHT, KeyEvent.VK_UP, KeyEvent.VK_DOWN, KeyEvent.VK_C, KeyEvent.VK_Z};
         while (h.x < level.arenaLeft && ticks < 60 * 600) {
             for (int k : all) c.keyReleased(k);
-            c.keyPressed(KeyEvent.VK_X);
+            c.keyPressed(KeyEvent.VK_Z);
             boolean locked = s.cameraLocked();
             Entity target = nearestEnemy(s, locked ? 2000 : 520);
             boolean jump = false;
@@ -60,19 +60,19 @@ public class CombatBot3 {
             boolean pinkNear = false;
             for (Entity e : s.entities()) if (e.parryable && !e.dead && Math.abs(e.x - h.x) < 140 && Math.abs(e.y - h.bodyCenterY()) < 200) pinkNear = true;
             if (pinkNear && h.grounded()) jump = true;
-            if (pinkNear && !h.grounded() && ticks % 4 == 0) { c.keyReleased(KeyEvent.VK_Z); c.keyPressed(KeyEvent.VK_Z); }
+            if (pinkNear && !h.grounded() && ticks % 4 == 0) { c.keyReleased(KeyEvent.VK_SPACE); c.keyPressed(KeyEvent.VK_SPACE); }
             
             if (jump && h.grounded()) {
                 if (locked) c.keyReleased(KeyEvent.VK_C);
-                c.keyReleased(KeyEvent.VK_Z); c.keyPressed(KeyEvent.VK_Z);
+                c.keyReleased(KeyEvent.VK_SPACE); c.keyPressed(KeyEvent.VK_SPACE);
             } else if (!h.grounded() && !h.doubleJumpUsed() && h.verticalSpeed() > -60) {
                 boolean overPit = false;
                 for (Level.Span pit : level.pits()) if (h.x > pit.left() - 20 && h.x < pit.right()) overPit = true;
-                if (overPit || jump) { c.keyReleased(KeyEvent.VK_Z); c.keyPressed(KeyEvent.VK_Z); }
+                if (overPit || jump) { c.keyReleased(KeyEvent.VK_SPACE); c.keyPressed(KeyEvent.VK_SPACE); }
             }
             if (h.cards() >= 1 && target != null && Math.abs(target.x - h.x) < 400) {
-                c.keyReleased(KeyEvent.VK_V); c.keyPressed(KeyEvent.VK_V);
-            } else c.keyReleased(KeyEvent.VK_V);
+                c.keyReleased(KeyEvent.VK_X); c.keyPressed(KeyEvent.VK_X);
+            } else c.keyReleased(KeyEvent.VK_X);
 
             s.update(1 / 60.0, c);
             c.endTick();

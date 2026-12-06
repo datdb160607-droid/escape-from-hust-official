@@ -21,8 +21,8 @@ public class TreeTest {
         boolean[] shot = new boolean[6];
         while (ticks < 60 * 300 && !s.walkingOut()) {
             for (Entity e : s.entities()) if (e instanceof NewtonTree b) boss = b;
-            for (int k : new int[]{KeyEvent.VK_LEFT, KeyEvent.VK_RIGHT, KeyEvent.VK_V, KeyEvent.VK_UP, KeyEvent.VK_DOWN}) c.keyReleased(k); if (s.hero().grounded()) c.keyReleased(KeyEvent.VK_Z);
-            c.keyPressed(KeyEvent.VK_X);
+            for (int k : new int[]{KeyEvent.VK_LEFT, KeyEvent.VK_RIGHT, KeyEvent.VK_X, KeyEvent.VK_UP, KeyEvent.VK_DOWN}) c.keyReleased(k); if (s.hero().grounded()) c.keyReleased(KeyEvent.VK_SPACE);
+            c.keyPressed(KeyEvent.VK_Z);
             double home = Level3.ARENA_LEFT + ((ticks / 80) % 2 == 0 ? 180 : 440);
             Hero h = s.hero();
             if (Math.abs(h.x - home) > 30) c.keyPressed(h.x < home ? KeyEvent.VK_RIGHT : KeyEvent.VK_LEFT);
@@ -33,8 +33,8 @@ public class TreeTest {
                 if (e instanceof NewtonTree.Branch br && br.y > 400 && br.harmful == false && br.x - h.x < 60) {} if (e instanceof NewtonTree.Branch br2 && br2.y > 400 && br2.halfWidth > 0 && br2.x - br2.halfWidth - h.x < 120) jump = true;
             }
             boolean duck = false; for (Entity e : s.entities()) { if (e instanceof NewtonTree.Branch br3 && br3.y < 400 && br3.halfWidth > 0) jump = false; if (e instanceof BossTV.ScanBeam sb && sb.y < 400 && Math.abs(sb.y-h.bodyCenterY())<120) duck = true; if (e instanceof BossTV.ScanBeam sb2 && sb2.y > 400 && sb2.harmful) jump = true; } if (duck && h.grounded()) { c.keyReleased(KeyEvent.VK_LEFT); c.keyReleased(KeyEvent.VK_RIGHT); c.keyPressed(KeyEvent.VK_DOWN); }
-            if (jump && h.grounded()) c.keyPressed(KeyEvent.VK_Z);
-            if (h.cards() >= 1 && h.grounded()) c.keyPressed(KeyEvent.VK_V);
+            if (jump && h.grounded()) c.keyPressed(KeyEvent.VK_SPACE);
+            if (h.cards() >= 1 && h.grounded()) c.keyPressed(KeyEvent.VK_X);
             if (boss != null && boss.phase() == 2 && !shot[5] && h.gravity() < 0 && h.grounded()) { shot[5] = true; snap(s, a[0] + "/tree-flip.png"); }
             s.update(1 / 60.0, c);
             c.endTick();

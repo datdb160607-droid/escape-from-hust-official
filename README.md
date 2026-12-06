@@ -48,10 +48,10 @@ Tạo `dist\EscapeFromHUST-1.3.0.exe` (khoảng 29 MB, đã kèm Java): bấm đ
 | Phím | Việc |
 |---|---|
 | ← → | chạy |
-| ↓ | cúi; ↓ + Z: nhảy xuống xuyên bục |
-| Z | nhảy (giữ lâu nhảy cao hơn) |
+| ↓ | cúi; ↓ + Space: nhảy xuống xuyên bục |
+| Space | nhảy (giữ lâu nhảy cao hơn) |
 | Shift | dash (1 lần trên không) |
-| X / C / V / Tab | bắn / khóa hướng / chiêu / đổi vũ khí |
+| Z / C / X / Tab | bắn / khóa hướng / chiêu / đổi vũ khí |
 | Esc | tạm dừng |
 
 Đổi phím trong Cài đặt → Đổi phím.

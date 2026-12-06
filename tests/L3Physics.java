@@ -16,10 +16,10 @@ public class L3Physics {
             Hero h = s.hero();
             if (h.gravity() < 0 && h.grounded()) onCeiling = true;
             if (!jumped && h.gravity() < 0 && h.grounded() && h.x > Level3.FLIP_LEFT + 400) {
-                c.keyPressed(KeyEvent.VK_Z);
+                c.keyPressed(KeyEvent.VK_SPACE);
                 jumped = true;
             }
-            if (jumped && h.x > Level3.FLIP_LEFT + 600) c.keyReleased(KeyEvent.VK_Z);
+            if (jumped && h.x > Level3.FLIP_LEFT + 600) c.keyReleased(KeyEvent.VK_SPACE);
             tick(s, c, 1);
             minY = Math.min(minY, h.y);
         }

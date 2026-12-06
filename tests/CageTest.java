@@ -21,7 +21,7 @@ public class CageTest {
         boolean shotRing = false, shotClose = false, shotEscape = false, out = false;
         while (ticks < 60 * 12 && !(left.dead && right.dead)) {
             for (int k : new int[]{KeyEvent.VK_LEFT, KeyEvent.VK_RIGHT, KeyEvent.VK_SHIFT}) c.keyReleased(k);
-            if (!zDown) c.keyReleased(KeyEvent.VK_Z);
+            if (!zDown) c.keyReleased(KeyEvent.VK_SPACE);
             for (Entity e : s.entities()) if (e instanceof BossTV || e instanceof Enemies.Enemy || e instanceof Enemies.Wave) e.dead = true;
             double center = (left.x + right.x) / 2, top = left.top();
             boolean above = h.y < top - 4;
@@ -36,7 +36,7 @@ public class CageTest {
                 boolean z = h.grounded() ? Math.abs(h.x - center) <= 12 && left.closing()
                     : h.verticalSpeed() < -100 ? zDown : (ticks % 4 < 2);
                 if (above || out) z = false;
-                if (z) c.keyPressed(KeyEvent.VK_Z);
+                if (z) c.keyPressed(KeyEvent.VK_SPACE);
                 zDown = z;
             }
             int hp = h.health();

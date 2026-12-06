@@ -17,15 +17,15 @@ public class TutorialShots {
 
         t.teleport(420); run(t, c, 20); shot(t, "tut-1-jump");
         t.teleport(1500); hold(t, c, 70, KeyEvent.VK_DOWN); shot(t, "tut-2-duck");
-        t.teleport(3560); hold(t, c, 26, KeyEvent.VK_X); shot(t, "tut-3-shoot");
+        t.teleport(3560); hold(t, c, 26, KeyEvent.VK_Z); shot(t, "tut-3-shoot");
         t.teleport(4300);
-        c.keyPressed(KeyEvent.VK_RIGHT); c.keyPressed(KeyEvent.VK_Z); run(t, c, 30);
-        c.keyReleased(KeyEvent.VK_RIGHT); c.keyReleased(KeyEvent.VK_Z); shot(t, "tut-4-parry");
+        c.keyPressed(KeyEvent.VK_RIGHT); c.keyPressed(KeyEvent.VK_SPACE); run(t, c, 30);
+        c.keyReleased(KeyEvent.VK_RIGHT); c.keyReleased(KeyEvent.VK_SPACE); shot(t, "tut-4-parry");
         t.teleport(5250); t.hero().gainCards(1); run(t, c, 5);
-        tap(t, c, KeyEvent.VK_V); run(t, c, 14); shot(t, "tut-5-special");
+        tap(t, c, KeyEvent.VK_X); run(t, c, 14); shot(t, "tut-5-special");
         t.teleport(5900); run(t, c, 5);
         c.keyPressed(KeyEvent.VK_C); c.keyPressed(KeyEvent.VK_UP); c.keyPressed(KeyEvent.VK_RIGHT);
-        hold(t, c, 20, KeyEvent.VK_X); shot(t, "tut-6-lock");
+        hold(t, c, 20, KeyEvent.VK_Z); shot(t, "tut-6-lock");
         c.keyReleased(KeyEvent.VK_C); c.keyReleased(KeyEvent.VK_UP); c.keyReleased(KeyEvent.VK_RIGHT);
 
         // Every weapon's normal shot and powered special on the campus.
@@ -35,10 +35,10 @@ public class TutorialShots {
             l.hero().setLoadout(new Loadout(ws[i], ws[(i + 1) % 4], Passive.NONE));
             l.teleport(2500);
             run(l, c, 5);
-            hold(l, c, 24, KeyEvent.VK_X);
+            hold(l, c, 24, KeyEvent.VK_Z);
             l.hero().gainCards(5);
-            tap(l, c, KeyEvent.VK_V);
-            hold(l, c, 16, KeyEvent.VK_X);
+            tap(l, c, KeyEvent.VK_X);
+            hold(l, c, 16, KeyEvent.VK_Z);
             shot(l, "weapon-" + ws[i].name().toLowerCase());
         }
     }

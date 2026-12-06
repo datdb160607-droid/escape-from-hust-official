@@ -23,8 +23,8 @@ public class CasioTest {
         boolean[] shot = new boolean[6];
         while (ticks < 60 * 300 && !s.walkingOut()) {
             for (Entity e : s.entities()) if (e instanceof CasioBoss b) boss = b;
-            for (int k : new int[]{KeyEvent.VK_LEFT, KeyEvent.VK_RIGHT, KeyEvent.VK_Z, KeyEvent.VK_V, KeyEvent.VK_UP}) c.keyReleased(k);
-            c.keyPressed(KeyEvent.VK_X);
+            for (int k : new int[]{KeyEvent.VK_LEFT, KeyEvent.VK_RIGHT, KeyEvent.VK_SPACE, KeyEvent.VK_X, KeyEvent.VK_UP}) c.keyReleased(k);
+            c.keyPressed(KeyEvent.VK_Z);
             double home = Level2.ARENA_LEFT + 260;
             Hero h = s.hero();
             if (Math.abs(h.x - home) > 30) c.keyPressed(h.x < home ? KeyEvent.VK_RIGHT : KeyEvent.VK_LEFT);
@@ -34,8 +34,8 @@ public class CasioTest {
                 if (e instanceof CasioBoss.ShockWave w && w.harmful && w.x - h.x > 0 && w.x - h.x < 110) jump = true;
                 if (e instanceof CasioBoss.KeyBug && Math.abs(e.x - h.x) < 90) jump = true;
             }
-            if (jump && h.grounded()) c.keyPressed(KeyEvent.VK_Z);
-            if (h.cards() >= 1 && h.grounded()) c.keyPressed(KeyEvent.VK_V);
+            if (jump && h.grounded()) c.keyPressed(KeyEvent.VK_SPACE);
+            if (h.cards() >= 1 && h.grounded()) c.keyPressed(KeyEvent.VK_X);
             s.update(1 / 60.0, c);
             c.endTick();
             ticks++;

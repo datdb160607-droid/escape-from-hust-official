@@ -22,9 +22,9 @@ public class CradleTest {
             for (Entity e : s.entities()) if (e instanceof NewtonCradle) alive = true;
             if (!started && s.cameraLocked()) { started = true; startT = ticks / 60.0; }
             if (started && !alive) break;
-            for (int k : new int[]{KeyEvent.VK_LEFT, KeyEvent.VK_RIGHT, KeyEvent.VK_UP, KeyEvent.VK_DOWN, KeyEvent.VK_C, KeyEvent.VK_V}) c.keyReleased(k);
-            if (h.grounded()) c.keyReleased(KeyEvent.VK_Z);
-            c.keyPressed(KeyEvent.VK_X);
+            for (int k : new int[]{KeyEvent.VK_LEFT, KeyEvent.VK_RIGHT, KeyEvent.VK_UP, KeyEvent.VK_DOWN, KeyEvent.VK_C, KeyEvent.VK_X}) c.keyReleased(k);
+            if (h.grounded()) c.keyReleased(KeyEvent.VK_SPACE);
+            c.keyPressed(KeyEvent.VK_Z);
             // Keep away from loose balls and shadows, otherwise stand under the row and shoot up at it.
             Entity danger = null;
             for (Entity e : s.entities()) {
@@ -42,9 +42,9 @@ public class CradleTest {
                 if (t != null && Math.abs(t.x - h.x) > 60) c.keyPressed(t.x < h.x ? KeyEvent.VK_LEFT : KeyEvent.VK_RIGHT);
             }
             for (Entity e : s.entities()) if (e.parryable && !e.dead && Math.abs(e.x - h.x) < 90 && Math.abs(e.y - h.bodyCenterY()) < 140) jump = true;
-            if (jump && h.grounded()) c.keyPressed(KeyEvent.VK_Z);
-            else if (jump && !h.grounded() && ticks % 6 == 0) { c.keyReleased(KeyEvent.VK_Z); c.keyPressed(KeyEvent.VK_Z); }
-            if (h.cards() >= 1 && h.grounded()) c.keyPressed(KeyEvent.VK_V);
+            if (jump && h.grounded()) c.keyPressed(KeyEvent.VK_SPACE);
+            else if (jump && !h.grounded() && ticks % 6 == 0) { c.keyReleased(KeyEvent.VK_SPACE); c.keyPressed(KeyEvent.VK_SPACE); }
+            if (h.cards() >= 1 && h.grounded()) c.keyPressed(KeyEvent.VK_X);
             s.update(1 / 60.0, c);
             c.endTick();
             ticks++;
