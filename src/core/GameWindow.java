@@ -10,6 +10,7 @@ import javax.swing.JFrame;
 import javax.swing.KeyStroke;
 
 final class GameWindow extends JFrame {
+    private static final long serialVersionUID = 1L;
     private final GamePanel panel;
     private boolean borderless;
     private Rectangle windowedBounds;
@@ -117,6 +118,8 @@ final class GameWindow extends JFrame {
         KeyStroke key = KeyStroke.getKeyStroke(code, 0, true);
         getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(key, key);
         getRootPane().getActionMap().put(key, new AbstractAction() {
+            private static final long serialVersionUID = 1L;
+
             @Override
             public void actionPerformed(ActionEvent event) {
                 action.run();

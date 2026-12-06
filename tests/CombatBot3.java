@@ -7,11 +7,10 @@ public class CombatBot3 {
         LevelScreen s = new LevelScreen(new GameAssets(), level, () -> 60.0);
         Controls c = new Controls();
         Hero h = s.hero();
-        int ticks = 0, hits = 0, kills = 0, lastHealth = h.health();
+        int ticks = 0, hits = 0, lastHealth = h.health();
         double matrixStart = -1, matrixEnd = -1;
         boolean wasLocked = false;
         int[] all = {KeyEvent.VK_LEFT, KeyEvent.VK_RIGHT, KeyEvent.VK_UP, KeyEvent.VK_DOWN, KeyEvent.VK_C, KeyEvent.VK_X};
-        int enemiesBefore = count(s);
         while (h.x < level.arenaLeft && ticks < 60 * 600) {
             for (int k : all) c.keyReleased(k);
             c.keyPressed(KeyEvent.VK_X);

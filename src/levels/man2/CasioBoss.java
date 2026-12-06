@@ -84,9 +84,10 @@ final class CasioBoss extends Entity {
         }
         if (phase == 4) {
             // The battery flickers: mostly dark, a brief flash now and then.
-            double flicker = (time % 1.7) < 0.12 ? 0.25 : 0.9;
+            // (Only full dark or none: a half-dark veil over the whole screen is slow to draw.)
+            double flicker = (time % 1.7) < 0.12 ? 0 : 0.9;
             // The ∞ laser lights the room up while it runs.
-            for (Entity e : owned) if (e instanceof InfinityLaser && !e.dead) flicker = 0.4;
+            for (Entity e : owned) if (e instanceof InfinityLaser && !e.dead) flicker = 0;
             world.setDarkness(flicker, screenX(), screenY());
         }
         if (phaseShift > 0) {
@@ -214,7 +215,7 @@ final class CasioBoss extends Entity {
     @Override
     void render(Graphics2D g, double cameraX, double clock) {
         int l = (int) (left - cameraX), r = (int) (right - cameraX), t = (int) top, b = (int) bottom;
-        double shake = phaseShift > 0 || dying >= 0 ? Math.sin(clock * 60) * 3 : 0;
+        int shake = phaseShift > 0 || dying >= 0 ? (int) (Math.sin(clock * 60) * 3) : 0;
         l += shake;
         r += shake;
         g.setColor(new Color(INK));

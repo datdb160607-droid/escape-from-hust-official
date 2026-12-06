@@ -279,7 +279,7 @@ final class BossTV extends Entity {
                 case 0 -> spawn(world, new ScanBeam(arenaLeft, tvLeft, 0, 24, delay));
                 case 1 -> {
                     spawn(world, new ScanBeam(arenaLeft, tvLeft, 0, 24, delay));
-                    spawn(world, new ScanBeam(arenaLeft, tvLeft, 95, 120, delay));
+                    spawn(world, new ScanBeam(arenaLeft, tvLeft, 70, 92, delay));
                 }
                 case 2 -> spawn(world, new ScanBeam(arenaLeft, tvLeft, 52, 125, delay));
                 default -> {
@@ -985,7 +985,7 @@ final class BossTV extends Entity {
         ScanBeam(double arenaLeft, double rightEdge, double bottom, double top, double delay) {
             super((arenaLeft + rightEdge) / 2, Level.GROUND_Y - (bottom + top) / 2, (rightEdge - arenaLeft) / 2, (top - bottom) / 2);
             this.delay = delay;
-            this.active = 0.4;
+            this.active = 0.3;      // a single jump clears the foot beam for ~0.5 s, a double jump the waist beam for ~0.6 s
         }
 
         @Override
@@ -1078,7 +1078,7 @@ final class BossTV extends Entity {
         private final double fromX, toX;
         private double delay;
         private double t;
-        private static final double WARN = 0.7, OUT = 0.45, BACK = 0.5;
+        private static final double WARN = 0.7, OUT = 0.45, BACK = 0.22;
 
         PlugLunge(double fromX, double toX, double y, double delay) {
             super(fromX, y, 26, 14);

@@ -15,7 +15,9 @@ import javax.swing.JPanel;
 import javax.swing.Timer;
 
 // Runs the fixed-step game loop and shows the current screen
+@SuppressWarnings("serial")      // a Swing panel that is never serialized
 final class GamePanel extends JPanel {
+    private static final long serialVersionUID = 1L;
     static final int BUFFER_SCALE = 2;
     private static final double STEP = 1.0 / 60.0;
 

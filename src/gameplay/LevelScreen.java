@@ -604,21 +604,35 @@ final class LevelScreen implements Screen, World {
         darkLightY = lightY;
     }
 
+    private static final int DARK = 0x05060C, HERO_LIGHT = 200, SPOT_LIGHT = 100;
+
+    private static final int DARK_CELL = 2;
+    private static final int[][] BAYER = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+    private java.awt.image.BufferedImage darkMask;
+    private int[] darkPixels;
+
+    // Dark everywhere except a pool of light round the hero and one round the light source.
+    // Each 2x2 cell is either solid dark or clear, dithered at the edges of the light: blending a
+    // see-through layer over the whole screen is slow when Java draws without the GPU.
     private void drawDarkness(Graphics2D g) {
         if (darkness <= 0) return;
-        java.awt.image.BufferedImage dark = new java.awt.image.BufferedImage(Screen.WIDTH / 4, Screen.HEIGHT / 4,
-            java.awt.image.BufferedImage.TYPE_INT_ARGB);
-        double hx = (hero.x - cameraX) / 4, hy = hero.bodyCenterY() / 4, lx = (darkLightX - cameraX) / 4, ly = darkLightY / 4;
-        for (int y = 0; y < dark.getHeight(); y++)
-            for (int x = 0; x < dark.getWidth(); x++) {
-                double dh = Math.hypot(x - hx, y - hy) / 34, dl = Math.hypot(x - lx, y - ly) / 44;
-                double open = Math.max(0, 1 - Math.min(dh, dl));
-                int a = (int) (255 * darkness * Math.min(1, 1.15 - open * 1.15));
-                dark.setRGB(x, y, Math.max(0, Math.min(255, a)) << 24 | 0x05060C);
+        double amount = darkness >= 0.85 ? 1 : darkness;
+        double hx = hero.x - cameraX, hy = hero.bodyCenterY(), lx = darkLightX - cameraX, ly = darkLightY;
+        int w = Screen.WIDTH / DARK_CELL, h = Screen.HEIGHT / DARK_CELL;
+        if (darkMask == null) {
+            darkMask = g.getDeviceConfiguration().createCompatibleImage(w, h, java.awt.Transparency.BITMASK);
+            darkPixels = new int[w * h];
+        }
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++) {
+                double px = x * DARK_CELL + DARK_CELL / 2.0, py = y * DARK_CELL + DARK_CELL / 2.0;
+                double dh = Math.hypot(px - hx, py - hy) / HERO_LIGHT, dl = Math.hypot(px - lx, py - ly) / SPOT_LIGHT;
+                // Fully lit inside 60% of the radius, fading out over the rest.
+                double dark = amount * Math.max(0, Math.min(1, (Math.min(dh, dl) - 0.6) / 0.4));
+                darkPixels[y * w + x] = dark * 16 > BAYER[y & 3][x & 3] + 0.5 ? 0xFF000000 | DARK : 0;
             }
-        java.awt.geom.AffineTransform t = new java.awt.geom.AffineTransform();
-        t.scale(4, 4);
-        g.drawImage(dark, t, null);
+        darkMask.setRGB(0, 0, w, h, darkPixels, 0, w);
+        g.drawImage(darkMask, 0, 0, Screen.WIDTH, Screen.HEIGHT, null);
     }
 
     private double lightning = -1;          // time since the last strike, -1 when none

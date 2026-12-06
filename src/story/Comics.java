@@ -106,7 +106,7 @@ final class Comics {
         ComicArt.heroSprite(p, assets, 2, frame, w * 0.45, h - 14, 1.7, 1);
         // The strap over her shoulder.
         p.g.setColor(new Color(0x23304A));
-        p.g.drawLine((int) (w * 0.45 - 12), (int) (h - 14 - 76), (int) (w * 0.45 + 2), (int) (h - 14 - 52));
+        p.g.drawLine((int) (w * 0.45 - 12), h - 14 - 76, (int) (w * 0.45 + 2), h - 14 - 52);
     }
 
     private void monsterMountain(CampusArt.P p, int w, int h, double t) {
@@ -487,15 +487,6 @@ final class Comics {
         p.rect((int) cx - 5, (int) cy + 4, 10, 6, CampusArt.HUST_RED);
         p.dot((int) cx, (int) cy + 7, CampusArt.HUST_YELLOW);
         p.rect((int) cx - 11, (int) cy - 2, 22, 1, 0x1E3358);
-    }
-
-    private static void books(CampusArt.P p, double cx, double y, int n) {
-        int[] colours = {0x2F64C8, 0xCD1628, 0x3E9A58};
-        for (int i = 0; i < n; i++) {
-            int by = (int) (y - i * 7);
-            p.rect((int) cx - 16 + (i % 2) * 2, by, 32, 6, colours[i % 3]);
-            p.rect((int) cx - 14 + (i % 2) * 2, by + 1, 28, 1, 0xFFFFFF);
-        }
     }
 
     private static void phone(CampusArt.P p, double x, double y, boolean left) {

@@ -1,7 +1,6 @@
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
-import java.awt.Stroke;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -780,7 +779,7 @@ final class NewtonTree extends Entity {
 
     // A branch shooting out of the trunk across the arena
     static final class Branch extends Entity {
-        private static final double WARN = 0.9, OUT = 0.22, HOLD = 0.45, BACK = 0.35;
+        private static final double WARN = 0.9, OUT = 0.22, HOLD = 0.3, BACK = 0.16;
         private final double left, root;
         private final boolean low;
         private double t;
@@ -809,7 +808,7 @@ final class NewtonTree extends Entity {
             double r = reach();
             halfWidth = r / 2;
             x = root - r / 2;
-            harmful = r > 10;
+            harmful = r > 10 && t < WARN + OUT + HOLD;      // pulling back it no longer hurts
             if (t > WARN + OUT + HOLD + BACK) dead = true;
         }
 

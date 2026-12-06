@@ -153,13 +153,30 @@ final class GameAssets {
         return frames;
     }
 
+    // The assets folder: next to where the game was started, or else above the compiled classes
+    // (an IDE may start it from another folder).
+    private static final Path ASSETS = findAssets();
+
+    private static Path findAssets() {
+        if (java.nio.file.Files.isDirectory(Path.of("assets"))) return Path.of("assets");
+        try {
+            Path dir = Path.of(GameAssets.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            for (; dir != null; dir = dir.getParent()) {
+                if (java.nio.file.Files.isDirectory(dir.resolve("assets"))) return dir.resolve("assets");
+            }
+        } catch (Exception ignored) {
+            // fall back to the working folder
+        }
+        return Path.of("assets");
+    }
+
     private static java.io.InputStream open(String file) throws IOException {
         java.io.InputStream in = GameAssets.class.getResourceAsStream("/assets/" + file);
-        return in != null ? in : java.nio.file.Files.newInputStream(Path.of("assets").resolve(file));
+        return in != null ? in : java.nio.file.Files.newInputStream(ASSETS.resolve(file));
     }
 
     static BufferedImage load(String file) {
-        Path path = Path.of("assets").resolve(file);
+        Path path = ASSETS.resolve(file);
         try (java.io.InputStream in = open(file)) {
             BufferedImage image = ImageIO.read(in);
             if (image == null) {
@@ -173,7 +190,7 @@ final class GameAssets {
     }
 
     static Font loadFont(String file) {
-        Path path = Path.of("assets").resolve(file);
+        Path path = ASSETS.resolve(file);
         try (java.io.InputStream in = open(file)) {
             return Font.createFont(Font.TRUETYPE_FONT, in);
         } catch (IOException | FontFormatException exception) {

@@ -4,6 +4,16 @@ out/
 build/
 dist/
 
+# Personal IDE files
+.idea/workspace.xml
+.idea/shelf/
+.idea/usage.statistics.xml
+*.iws
+.classpath
+.project
+.settings/
+bin/
+
 # Local save and crash logs
 save.json
 *.log

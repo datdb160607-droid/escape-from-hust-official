@@ -4,12 +4,30 @@ Game chạy-bắn và đánh boss kiểu Cuphead, lấy bối cảnh Đại họ
 
 ## Chạy game
 
-Cần JDK 25 (dự án dùng bản portable ở `..\tools\jdk-25.0.5.1+2`).
+Cần JDK 17 trở lên. Chạy lệnh trong thư mục gốc của dự án (thư mục có `src` và `assets`).
+
+Windows (PowerShell):
 
 ```powershell
 javac -encoding UTF-8 -d out (Get-ChildItem src -Recurse -Filter *.java).FullName
 java -cp out Main
 ```
+
+macOS / Linux:
+
+```bash
+javac -encoding UTF-8 -d out $(find src -name "*.java")
+java -cp out Main
+```
+
+### Mở bằng IDE
+
+Mở đúng thư mục gốc của dự án (nếu giải nén file zip từ GitHub mà ra thư mục lồng nhau thì mở thư mục bên trong).
+
+- VS Code: cài Extension Pack for Java, mở thư mục, bấm Run trên cấu hình "Escape from HUST". Cấu hình nguồn có sẵn trong `.vscode`. Nếu vẫn thấy lỗi đỏ, chạy lệnh "Java: Clean Java Language Server Workspace".
+- IntelliJ IDEA: Open thư mục, chọn JDK 17+ khi được hỏi, chạy cấu hình "Escape from HUST".
+
+Các file đặt ở default package nhưng chia theo thư mục cho gọn, nên mỗi thư mục con của `src` là một thư mục nguồn riêng. Đừng thêm dòng `package` vào đầu file.
 
 Chạy kiểm tra: `.\tools\run-tests.ps1`.
 
