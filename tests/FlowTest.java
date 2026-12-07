@@ -41,9 +41,7 @@ public class FlowTest {
             key(KeyEvent.VK_SPACE); tick(30);
             check("Chơi leads to level select", panel.screen() instanceof LevelSelectScreen);
             shot("ui-6-levels");
-            key(KeyEvent.VK_DOWN); key(KeyEvent.VK_SPACE); tick(30); shot("ui-7-shop-empty");
-            key(KeyEvent.VK_ESCAPE); tick(10);
-            key(KeyEvent.VK_UP); key(KeyEvent.VK_SPACE); tick(20); shot("ui-8-card-popup");
+            key(KeyEvent.VK_DOWN); key(KeyEvent.VK_SPACE); tick(20); shot("ui-8-card-popup");
             key(KeyEvent.VK_SPACE); tick(40);
             check("first 'Vào thi' runs the tutorial", panel.screen() instanceof LevelScreen);
             key(KeyEvent.VK_ESCAPE); tick(10); shot("ui-9-pause");
@@ -52,37 +50,42 @@ public class FlowTest {
             key(KeyEvent.VK_DOWN); key(KeyEvent.VK_SPACE); tick(20);
             check("pause → Về menu goes to the cards", panel.screen() instanceof LevelSelectScreen);
 
-            // Pretend Màn 1 was beaten with 3 bonus points picked up.
+            // Open equipment before earning any points.
             app.save.tutorialDone = true;
-            app.save.coinsTaken(1).add(0); app.save.coinsTaken(1).add(2); app.save.coinsTaken(1).add(4);
-            app.showResults(1, new LevelHooks.Result(214, 2, 3, 3, 4, 1, false, 3, 5));
-            tick(60 * 5); shot("ui-11-results");
-            check("grade saved", app.save.bestGrade.containsKey(1));
-            key(KeyEvent.VK_SPACE); tick(30); shot("ui-12-shop-guide");
-            check("wallet is 3 + 2 bonus", app.save.wallet() == 5);
-            key(KeyEvent.VK_DOWN); key(KeyEvent.VK_SPACE); tick(20);
-            key(KeyEvent.VK_SPACE); tick(20); shot("ui-13-shop-bought");
-            check("bought ∫", app.save.weapons.contains(Weapon.INTEGRAL) && app.save.wallet() == 1);
-            key(KeyEvent.VK_ESCAPE); tick(20); shot("ui-14-guide-to-card");
             key(KeyEvent.VK_SPACE); tick(10); key(KeyEvent.VK_SPACE); tick(30); shot("ui-15-loadout");
             check("loadout screen shown", panel.screen() instanceof LoadoutScreen);
+            key(KeyEvent.VK_LEFT);
             key(KeyEvent.VK_DOWN); key(KeyEvent.VK_RIGHT); tick(5); shot("ui-16-loadout-integral");
-            key(KeyEvent.VK_DOWN); key(KeyEvent.VK_DOWN); key(KeyEvent.VK_SPACE); tick(30);
+            key(KeyEvent.VK_DOWN); key(KeyEvent.VK_RIGHT);
+            key(KeyEvent.VK_DOWN); key(KeyEvent.VK_SPACE); tick(30);
             check("Màn 1 opens with its comic", panel.screen() instanceof ComicScreen);
             key(KeyEvent.VK_ESCAPE); tick(30);
             check("level 1 started", panel.screen() instanceof LevelScreen);
             LevelScreen level = (LevelScreen) panel.screen();
-            check("second weapon is ∫", level.hero().loadout().second() == Weapon.INTEGRAL);
-            check("shop tutorial finished", app.save.shopTutorialDone && !app.save.shopTutorialPending);
-            tick(60); shot("ui-17-level-coins-gone");
+            Loadout selected = new Loadout(Weapon.PI, Weapon.INTEGRAL, Passive.MOT_DEM);
+            check("both weapons and the passive are available with zero points",
+                app.save.coinsTaken(1).isEmpty() && level.hero().loadout().equals(selected));
+            check("loadout persists", Save.load().loadout.equals(selected));
+            tick(60); shot("ui-17-level");
             for (int i = 0; i < 3; i++) { level.hero().hurt(true); tick(100); }
             tick(1); level.hero().hurt(true); tick(50); shot("ui-18-death-progress");
 
+            app.save.coinsTaken(1).add(0); app.save.coinsTaken(1).add(2); app.save.coinsTaken(1).add(4);
+            app.showResults(1, new LevelHooks.Result(214, 2, 3, 3, 4, 1, false, 3, 5));
+            tick(60 * 5); shot("ui-11-results");
+            check("grade and collected points saved",
+                Save.load().bestGrade.containsKey(1) && Save.load().coinsTaken(1).size() == 3);
+
             app.showSettings(new MainMenuScreen(app)); tick(20); shot("ui-19-settings");
             app.showControls(new MainMenuScreen(app)); tick(20); shot("ui-20-controls");
-            String json = Files.readString(Path.of("save.json"));
-            check("save.json has coins and weapons", json.contains("\"coinsTaken\"") && json.contains("INTEGRAL"));
-            System.out.println(json);
+            Path save = Path.of("save.json");
+            String json = Files.readString(save).replace("\"PI\", \"INTEGRAL\"", "\"SIGMA\", \"PLUS\"");
+            Files.writeString(save, json.replaceFirst("\\{", "{\"weapons\":[\"PLUS\",\"SIGMA\"],"));
+            Save legacy = Save.load();
+            check("legacy Sigma is replaced and the surviving weapon keeps its slot",
+                legacy.loadout.equals(new Loadout(Weapon.TIMES, Weapon.PLUS, Passive.MOT_DEM)));
+            check("legacy migration preserves grades and collected points",
+                legacy.bestGrade.containsKey(1) && legacy.coinsTaken(1).size() == 3);
         } catch (Exception e) {
             e.printStackTrace();
         }

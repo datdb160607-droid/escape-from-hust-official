@@ -5,7 +5,6 @@ final class App {
     static final int LEVEL_1 = 1;
     static final int LEVEL_2 = 2;
     static final int LEVEL_3 = 3;
-    static final int FIRST_CLEAR_BONUS = 2;
 
     final GameAssets assets;
     final GamePanel panel;
@@ -13,7 +12,6 @@ final class App {
     final Audio audio;
     GameWindow window;
     private CampusArt.Layers campus;
-    int shopGuide;
 
     App(GameAssets assets, GamePanel panel, Save save, Audio audio) {
         this.assets = assets;
@@ -130,10 +128,6 @@ final class App {
         go(new LevelSelectScreen(this));
     }
 
-    void showShop(Screen back) {
-        go(new ShopScreen(this, back));
-    }
-
     void showSettings(Screen back) {
         go(new SettingsScreen(this, back));
     }
@@ -170,7 +164,6 @@ final class App {
         LevelScreen level = new LevelScreen(assets, Level1.build(), save.loadout, panel::fps);
         level.setEasy(save.easy);
         level.hero().setDevHealth(save.devMode);
-        level.setTalent(save.talentOn());
         level.setHooks(hooksFor(LEVEL_1, level), save.coinsTaken(LEVEL_1), controls());
         go(level);
     }
@@ -179,7 +172,6 @@ final class App {
         LevelScreen level = new LevelScreen(assets, Level3.build(), save.loadout, panel::fps);
         level.setEasy(save.easy);
         level.hero().setDevHealth(save.devMode);
-        level.setTalent(save.talentOn());
         level.setHooks(hooksFor(LEVEL_3, level), save.coinsTaken(LEVEL_3), controls());
         go(level);
     }
@@ -198,7 +190,6 @@ final class App {
         LevelScreen level = new LevelScreen(assets, Level2.build(), save.loadout, panel::fps);
         level.setEasy(save.easy);
         level.hero().setDevHealth(save.devMode);
-        level.setTalent(save.talentOn());
         level.setHooks(hooksFor(LEVEL_2, level), save.coinsTaken(LEVEL_2), controls());
         go(level);
     }
@@ -253,7 +244,6 @@ final class App {
         LevelScreen fight = new LevelScreen(assets, GoatRoom.build(), save.loadout, panel::fps);
         fight.setEasy(save.easy);
         fight.hero().setDevHealth(save.devMode);
-        fight.setTalent(save.talentOn());
         fight.setHooks(new LevelHooks() {
             @Override public void sound(Audio.Sfx sfx) { audio.play(sfx); }
             @Override public void music(Audio.Song song) { audio.music(song); }
@@ -272,27 +262,21 @@ final class App {
     }
 
     void showResults(int levelId, LevelHooks.Result result) {
-        boolean firstClear = !save.levelsCleared.contains(levelId);
         double grade = ResultsScreen.grade(result);
         // Earned passives: note which ones this clear unlocks.
-        boolean hocBa = save.unlocked(Passive.HOC_BA), quanHe = save.unlocked(Passive.QUAN_HE), talent = save.talentUnlocked();
+        boolean hocBa = save.unlocked(Passive.HOC_BA), quanHe = save.unlocked(Passive.QUAN_HE);
         if (!result.easy()) {
             save.clearedNormal.add(levelId);
             if (result.deaths() == 0) save.clearedPerfect.add(levelId);
         }
         String unlockNote = null;
         if (!hocBa && save.unlocked(Passive.HOC_BA)) unlockNote = "Mở khóa nội tại: Học bá!";
-        if (!talent && save.talentUnlocked()) unlockNote = unlockNote == null ? "Mở khóa chế độ Lớp tài năng!" : "Mở khóa Học bá và chế độ Lớp tài năng!";
         if (!quanHe && save.unlocked(Passive.QUAN_HE)) unlockNote = "Mở khóa nội tại bí ẩn: ????";
         save.levelsCleared.add(levelId);
         save.bestGrade.merge(levelId, grade, Math::max);
-        if (firstClear) {
-            save.bonusCoins += FIRST_CLEAR_BONUS;
-            save.shopTutorialPending = !save.shopTutorialDone;
-        }
         save.write();
         audio.music(Audio.Song.MENU);
-        go(new ResultsScreen(this, levelId, result, grade, firstClear, unlockNote));
+        go(new ResultsScreen(this, levelId, result, grade, unlockNote));
     }
 
     void quit() {

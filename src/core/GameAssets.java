@@ -9,6 +9,8 @@ import javax.imageio.ImageIO;
 final class GameAssets {
     // One cell of the hero sheet plus where its body sits inside the 64x128 cell
     record HeroFrame(BufferedImage image, int top, int bottom) {}
+    record AimPose(HeroFrame frame, double tipX, double tipY, double anchorY) {}
+    private final AimPose[][][] lowerAim = loadSideDownAim();
 
     static final int HERO_CELL_WIDTH = 64;
     static final int HERO_CELL_HEIGHT = 128;
@@ -24,9 +26,47 @@ final class GameAssets {
         return hero[row][column];
     }
 
-    // Running or jumping while shooting: the legs of one frame under the upper body of a shooting
-    // pose, joined at the waist (the sheet has no such frames of its own).
+    private final HeroFrame[][] raisedAim = heroFrames(load("hero/raised-aim.png"));
+    private final HeroFrame[][] sideRun = heroFrames(load("hero/side-run.png"));
+    // Airborne shooting combines the jumping legs with the aiming torso.
     private final java.util.Map<Integer, HeroFrame> shooting = new java.util.HashMap<>();
+
+    HeroFrame sideRunFrame(int stride) {
+        return sideRun == null ? heroFrame(2, stride) : sideRun[0][stride];
+    }
+
+    // Eight columns: planted, six strides, airborne. Each direction has three recoil rows.
+    private static AimPose[][][] loadSideDownAim() {
+        HeroFrame[][] frames = heroFrames(load("hero/side-down-aim.png"));
+        AimPose[][][] poses = new AimPose[8][3][3];
+        if (frames == null) return poses;
+        for (int row = 0; row < 9; row++) {
+            for (int stance = 0; stance < 8; stance++) {
+                HeroFrame frame = frames[row][stance];
+                poses[stance][row / 3][row % 3] = registerFingertip(frame,
+                    stance == 7 ? 94.5 : RunAim.FLOOR);
+            }
+        }
+        return poses;
+    }
+
+    private static AimPose registerFingertip(HeroFrame frame, double anchorY) {
+        // This highlight in the sheet marks the exact pixel where the projectile starts.
+        for (int y = frame.top(); y <= frame.bottom(); y++) {
+            for (int x = 0; x < HERO_CELL_WIDTH; x++) {
+                if (frame.image().getRGB(x, y) == 0xffffc6a4) return new AimPose(frame, x, y, anchorY);
+            }
+        }
+        throw new IllegalStateException("Missing fingertip in side-down-aim.png");
+    }
+
+    AimPose lowerAimPose(int stance, int direction, int recoil) {
+        return lowerAim[stance][direction][recoil];
+    }
+
+    HeroFrame raisedAimFrame(int column, boolean vertical, int recoil) {
+        return raisedAim == null ? null : raisedAim[(vertical ? 3 : 0) + recoil][column];
+    }
 
     HeroFrame shootingFrame(int legRow, int legColumn, int torsoRow, int torsoColumn) {
         if (hero == null) return null;

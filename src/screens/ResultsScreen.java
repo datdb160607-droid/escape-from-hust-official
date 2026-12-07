@@ -9,19 +9,17 @@ final class ResultsScreen implements Screen {
     private final App app;
     private final LevelHooks.Result r;
     private final double grade;
-    private final boolean firstClear;
     private double clock;
 
     private final int levelId;
     private final String unlockNote;
 
-    ResultsScreen(App app, int levelId, LevelHooks.Result result, double grade, boolean firstClear, String unlockNote) {
+    ResultsScreen(App app, int levelId, LevelHooks.Result result, double grade, String unlockNote) {
         this.app = app;
         this.unlockNote = unlockNote;
         this.levelId = levelId;
         this.r = result;
         this.grade = grade;
-        this.firstClear = firstClear;
         app.sound(Audio.Sfx.VICTORY);
     }
 
@@ -54,7 +52,7 @@ final class ResultsScreen implements Screen {
             {"Tim còn lại", r.health() + " / " + r.maxHealth()},
             {"Parry", r.parries() + " / 3"},
             {"Thẻ Định lý đã dùng", r.cardsUsed() + " / 6"},
-            {"Độ khó", r.easy() ? "Thường" : app.save.talentOn() ? "Lớp tài năng" : "Khó"},
+            {"Độ khó", Save.difficultyName(r.easy())},
             {"Điểm cộng", r.coinsTaken() + " / " + r.coinsTotal()},
         };
     }
@@ -87,10 +85,6 @@ final class ResultsScreen implements Screen {
             Fonts.outlined(g, rows[i][1], Fonts.f24, 480, y, Ui.GOLD, Ui.INK);
         }
         if (clock > 3.4) drawStamp(g, 760, 270, Math.min(1, (clock - 3.4) / 0.25));
-        if (firstClear && clock > 3.9) {
-            Fonts.outlined(g, "+" + App.FIRST_CLEAR_BONUS + " Điểm cộng thưởng lần đầu qua môn!", Fonts.f24,
-                Screen.WIDTH / 2.0, 462, CampusArt.HUST_RED, Ui.PAPER);
-        }
         if (unlockNote != null && clock > 4.0) {
             Fonts.outlined(g, unlockNote, Fonts.f24, Screen.WIDTH / 2.0, 488, Ui.GOLD, Ui.INK);
         }

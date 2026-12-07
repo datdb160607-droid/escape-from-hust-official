@@ -2,33 +2,33 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.GraphicsConfiguration;
-import java.awt.GraphicsEnvironment;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
-import java.awt.Transparency;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
-import java.awt.image.VolatileImage;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import javax.swing.JPanel;
-import javax.swing.Timer;
+import javax.swing.SwingUtilities;
 
 // Runs the fixed-step game loop and shows the current screen
 @SuppressWarnings("serial")      // a Swing panel that is never serialized
 final class GamePanel extends JPanel {
     private static final long serialVersionUID = 1L;
-    static final int BUFFER_SCALE = 2;
+    private static final int SNAPSHOT_SCALE = 2;
     private static final double STEP = 1.0 / 60.0;
+    private static final long FRAME_NANOS = Math.round(1e9 * STEP);
+    private static final int MAX_CATCH_UP_STEPS = 5;
 
     private final Controls controls = new Controls();
     private final BufferedImage buffer;
-    private VolatileImage gpuBuffer;
-    private final Timer timer;
+    private final AtomicBoolean framePending = new AtomicBoolean();
     private Screen screen;
-    private long lastTick;
-    private double backlog;
-    private double fps;
+    private long clockStart;
+    private long lastStep;
+    private double frameSeconds = STEP;
     private long lastFrame;
     private double renderMillis;
 
@@ -37,10 +37,8 @@ final class GamePanel extends JPanel {
         setBackground(Color.BLACK);
         setFocusable(true);
         setFocusTraversalKeysEnabled(false); // Tab swaps weapons
-        GraphicsConfiguration config = GraphicsEnvironment.getLocalGraphicsEnvironment()
-            .getDefaultScreenDevice().getDefaultConfiguration();
-        buffer = config.createCompatibleImage(Screen.WIDTH * BUFFER_SCALE, Screen.HEIGHT * BUFFER_SCALE,
-            Transparency.OPAQUE);
+        // Compose the pixel-art layers in system memory and present the completed frame in one blit.
+        buffer = new BufferedImage(Screen.WIDTH, Screen.HEIGHT, BufferedImage.TYPE_INT_RGB);
         addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent event) {
@@ -52,8 +50,6 @@ final class GamePanel extends JPanel {
                 controls.keyReleased(event.getKeyCode());
             }
         });
-        timer = new Timer(4, event -> tick());
-        timer.setCoalesce(true);
     }
 
     void setScreen(Screen next) {
@@ -69,9 +65,25 @@ final class GamePanel extends JPanel {
     }
 
     void start() {
-        lastTick = System.nanoTime();
+        if (clockStart != 0) return;
+        clockStart = System.nanoTime();
+        lastFrame = clockStart;
         requestFocusInWindow();
-        timer.start();
+        var clock = Executors.newSingleThreadScheduledExecutor(task -> {
+            Thread thread = new Thread(task, "game-frame-clock");
+            thread.setDaemon(true);
+            return thread;
+        });
+        clock.scheduleAtFixedRate(this::requestFrame, FRAME_NANOS, FRAME_NANOS, TimeUnit.NANOSECONDS);
+    }
+
+    private void requestFrame() {
+        // Allow one queued frame while the EDT finishes drawing the current one.
+        if (!framePending.compareAndSet(false, true)) return;
+        SwingUtilities.invokeLater(() -> {
+            framePending.set(false);
+            tick();
+        });
     }
 
     void clearInput() {
@@ -80,59 +92,35 @@ final class GamePanel extends JPanel {
 
     private void tick() {
         long now = System.nanoTime();
-        double elapsed = Math.min(0.25, (now - lastTick) / 1e9);
-        lastTick = now;
-        backlog += elapsed;
-        if (backlog < STEP) {
-            return;
-        }
-        int steps = 0;
-        while (backlog >= STEP && steps < 5) {
+        long due = (now - clockStart) / FRAME_NANOS;
+        int steps = (int) Math.min(MAX_CATCH_UP_STEPS, due - lastStep);
+        if (steps <= 0) return;
+        lastStep = due;
+        for (int step = 0; step < steps; step++) {
             if (screen != null) {
                 screen.update(STEP, controls);
             }
             fade = Math.max(0, fade - STEP);
             controls.endTick();
-            backlog -= STEP;
-            steps++;
-        }
-        if (steps == 5) {
-            backlog = 0;
         }
         double sinceFrame = (now - lastFrame) / 1e9;
         lastFrame = now;
-        fps = fps * 0.9 + 0.1 / Math.max(sinceFrame, 1e-3);
+        frameSeconds = frameSeconds * 0.9 + 0.1 * sinceFrame;
         long r0 = System.nanoTime();
-        renderBuffer();
+        draw(buffer.createGraphics());
         renderMillis = renderMillis * 0.9 + 0.1 * (System.nanoTime() - r0) / 1e6;
-        repaint();
+        paintImmediately(0, 0, getWidth(), getHeight());
     }
 
     double fps() {
-        return fps;
+        return 1.0 / frameSeconds;
     }
 
     double renderMillis() {
         return renderMillis;
     }
 
-    private void renderBuffer() {
-        GraphicsConfiguration config = getGraphicsConfiguration();
-        if (config == null) {
-            draw(buffer.createGraphics());
-            return;
-        }
-        // Render on the GPU when possible; fall back if the surface is lost.
-        do {
-            if (gpuBuffer == null || gpuBuffer.validate(config) == VolatileImage.IMAGE_INCOMPATIBLE) {
-                gpuBuffer = config.createCompatibleVolatileImage(buffer.getWidth(), buffer.getHeight());
-            }
-            draw(gpuBuffer.createGraphics());
-        } while (gpuBuffer.contentsLost());
-    }
-
     private void draw(Graphics2D canvas) {
-        canvas.scale(BUFFER_SCALE, BUFFER_SCALE);
         canvas.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         canvas.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
         canvas.setColor(Color.BLACK);
@@ -164,7 +152,7 @@ final class GamePanel extends JPanel {
 
     private void drawPaperFilter(Graphics2D g) {
         if (paperOverlay == null) {
-            paperOverlay = new BufferedImage(Screen.WIDTH, Screen.HEIGHT, BufferedImage.TYPE_INT_ARGB);
+            paperOverlay = new BufferedImage(Screen.WIDTH, Screen.HEIGHT, BufferedImage.TYPE_INT_ARGB_PRE);
             for (int y = 0; y < Screen.HEIGHT; y++)
                 for (int x = 0; x < Screen.WIDTH; x++) {
                     double dx = (x - Screen.WIDTH / 2.0) / (Screen.WIDTH / 2.0), dy = (y - Screen.HEIGHT / 2.0) / (Screen.HEIGHT / 2.0);
@@ -186,13 +174,16 @@ final class GamePanel extends JPanel {
     BufferedImage snapshot() {
         double savedFade = fade;
         fade = 0;                    // screenshots show the screen itself, not the fade-in
-        draw(buffer.createGraphics());
-        fade = savedFade;
-        BufferedImage copy = new BufferedImage(buffer.getWidth(), buffer.getHeight(), BufferedImage.TYPE_INT_RGB);
-        Graphics2D g = copy.createGraphics();
-        g.drawImage(buffer, 0, 0, null);
-        g.dispose();
-        return copy;
+        try {
+            BufferedImage copy = new BufferedImage(Screen.WIDTH * SNAPSHOT_SCALE, Screen.HEIGHT * SNAPSHOT_SCALE,
+                BufferedImage.TYPE_INT_RGB);
+            Graphics2D g = copy.createGraphics();
+            g.scale(SNAPSHOT_SCALE, SNAPSHOT_SCALE);
+            draw(g);
+            return copy;
+        } finally {
+            fade = savedFade;
+        }
     }
 
     private Rectangle viewport() {
@@ -211,6 +202,6 @@ final class GamePanel extends JPanel {
         boolean shrinking = view.height * deviceScale < buffer.getHeight();
         display.setRenderingHint(RenderingHints.KEY_INTERPOLATION, shrinking
             ? RenderingHints.VALUE_INTERPOLATION_BILINEAR : RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        display.drawImage(gpuBuffer != null ? gpuBuffer : buffer, view.x, view.y, view.width, view.height, null);
+        display.drawImage(buffer, view.x, view.y, view.width, view.height, null);
     }
 }

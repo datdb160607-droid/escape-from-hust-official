@@ -8,7 +8,7 @@ import java.util.Set;
 // Keyboard state mapped to game actions
 final class Controls {
     enum Action {
-        LEFT, RIGHT, UP, DOWN, JUMP, SHOOT, DASH, LOCK, SPECIAL, SWAP, PAUSE, CONFIRM, BACK
+        LEFT, RIGHT, UP, DOWN, JUMP, SHOOT, DASH, LOCK, SPECIAL, SWAP, PAUSE, CONFIRM, BACK, AIM_HIGH
     }
 
     // The game's controls, for on-screen hints that name the bound keys.
@@ -23,6 +23,7 @@ final class Controls {
         bindings.put(Action.LEFT, KeyEvent.VK_LEFT);
         bindings.put(Action.RIGHT, KeyEvent.VK_RIGHT);
         bindings.put(Action.UP, KeyEvent.VK_UP);
+        bindings.put(Action.AIM_HIGH, KeyEvent.VK_V);
         bindings.put(Action.DOWN, KeyEvent.VK_DOWN);
         bindings.put(Action.JUMP, KeyEvent.VK_SPACE);
         bindings.put(Action.SHOOT, KeyEvent.VK_Z);

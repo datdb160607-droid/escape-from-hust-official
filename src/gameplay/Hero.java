@@ -22,8 +22,6 @@ final class Hero {
     private static final double RUN_CYCLE = 96;
     private static final double HURT_INVULNERABLE = 1.6;
     private static final double SLIDE_SECONDS = 0.15;
-    private static final double SIGMA_STEP = 0.5, SIGMA_RESET = 0.3;
-    private double sigmaHeld, sigmaIdle;
     private int gs = 1;
     private boolean launched;
     private double slide;
@@ -56,6 +54,7 @@ final class Hero {
     private int weaponSlot;
     private double shootCooldown;
     private double shootPose;
+    private boolean holdingFire;
     private double aimX = 1, aimY;
     private double cards;
     private boolean parryReady = true;
@@ -68,7 +67,10 @@ final class Hero {
     private boolean swappedThisTick;
     private boolean parriedThisTick;
 
-    Hero(double x) {
+    private final GameAssets assets;
+
+    Hero(double x, GameAssets assets) {
+        this.assets = assets;
         this.x = x;
         this.y = Level.GROUND_Y;
         this.safeX = x;
@@ -213,22 +215,16 @@ final class Hero {
         if (gs > 0) moveVertically(dt, level);
         else moveOnCeiling(dt, level);
 
-        updateAim(horizontal, vertical);
-        // Σ: the longer fire is held, the more terms each volley has; a short pause resets it.
-        if (controls.held(Controls.Action.SHOOT)) {
-            sigmaHeld += dt;
-            sigmaIdle = 0;
-        } else {
-            sigmaIdle += dt;
-            if (sigmaIdle > SIGMA_RESET) sigmaHeld = 0;
-        }
-        if (controls.held(Controls.Action.SHOOT) && dashTime == 0 && shootCooldown == 0) {
-            shoot(world);
-        }
-
         double moved = Math.abs(x - startX);
         running = grounded && dashTime == 0 && !ducking && !locked && moved > 0.01;
         runPhase = running ? (runPhase + moved / RUN_CYCLE) % 1.0 : 0;
+        boolean aimHigh = controls.held(Controls.Action.AIM_HIGH);
+        updateAim(aimHigh ? 0 : horizontal, aimHigh ? -1 : vertical);
+        holdingFire = controls.held(Controls.Action.SHOOT);
+        if (holdingFire && dashTime == 0 && shootCooldown == 0) {
+            shoot(world);
+        }
+
         if (grounded) coyote = COYOTE_SECONDS;
         else coyote = Math.max(0, coyote - dt);
         if (grounded && standingOn == null && level.safeGround(x, HALF_WIDTH)) {
@@ -265,11 +261,10 @@ final class Hero {
         } else if (grounded && (locked || h == 0)) {
             ax = h;
             ay = v;
-            if (ay > 0 && ax == 0) ay = 0;            // no straight down while standing
             if (ax == 0 && ay == 0) ax = facing;
         } else if (grounded) {
             ax = facing;
-            ay = v < 0 ? -1 : 0;                       // running: forward or up-forward
+            ay = v;
         } else {
             ax = h;
             ay = v;
@@ -280,24 +275,50 @@ final class Hero {
         aimY = ay / len * gs;      // up and down are the hero's own, so upside down they swap on screen
     }
 
+    boolean aimsAboveGround() {
+        return grounded && !ducking && !dashing() && !usingSpecial() && aimY * gs < 0;
+    }
+
+    int raisedAimColumn() { return running ? 1 + runCel() : 0; }
+
+    GameAssets.AimPose lowerAimPose() {
+        if (aimY * gs < 0 || ducking || dashing() || usingSpecial() || !(shootingPose() || locked)) return null;
+        int stance = !grounded ? 7 : raisedAimColumn();
+        int direction = aimY == 0 ? 0 : aimX == 0 ? 2 : 1;
+        return assets.lowerAimPose(stance, direction, recoilCel());
+    }
+
+    int recoilCel() {
+        if (shootPose > 0.22) return 0; // full reach on the release
+        if (shootPose > 0.18) return 2;
+        if (shootPose > 0.15) return 1;
+        return 0;
+    }
+
     double muzzleX() {
+        GameAssets.AimPose pose = lowerAimPose();
+        if (pose != null) return x + facing * (pose.tipX() - GameAssets.HERO_CELL_WIDTH / 2.0) * RunAim.SCALE;
+        if (aimsAboveGround())
+            return x + facing * (RunAim.tipX(raisedAimColumn(), aimX == 0, recoilCel()) - GameAssets.HERO_CELL_WIDTH / 2.0) * RunAim.SCALE;
         if (aimX == 0) return x + facing * 6;
         return x + aimX * 42;
     }
 
     double muzzleY() {
+        GameAssets.AimPose pose = lowerAimPose();
+        if (pose != null) return y + gs * (pose.tipY() - pose.anchorY()) * RunAim.SCALE;
+        if (aimsAboveGround())
+            return y + gs * (RunAim.tipY(raisedAimColumn(), aimX == 0, recoilCel()) - RunAim.FLOOR) * RunAim.SCALE;
         if (ducking) return y - 26 * gs;
         return y - 54 * gs + aimY * 40;
     }
 
     private void shoot(World world) {
         Weapon weapon = weapon();
-        Shot[] volley = weapon == Weapon.SIGMA
-            ? Shot.fireSigma(weapon, sigmaTerms(), muzzleX(), muzzleY(), aimX, aimY, damageScale())
-            : Shot.fire(weapon, muzzleX(), muzzleY(), aimX, aimY, damageScale());
+        shootPose = 0.24;
+        Shot[] volley = Shot.fire(weapon, muzzleX(), muzzleY(), aimX, aimY, damageScale());
         for (Shot s : volley) world.addShot(s);
         shootCooldown = weapon.interval;
-        shootPose = 0.24;
     }
 
     private void useSpecial(World world) {
@@ -305,7 +326,6 @@ final class Hero {
         boolean powered = cards >= cost;
         cards -= powered ? cost : 1;
         double dx = aimX, dy = aimY;
-        if (grounded && dy * gs > 0) dy = 0;
         for (Shot s : Shot.special(weapon(), powered, muzzleX(), muzzleY(), dx, dy, gs)) world.addShot(s);
         specialTimer = powered ? 0.5 : 0.28;
         specialThisTick = true;
@@ -522,16 +542,13 @@ final class Hero {
     Loadout loadout() { return loadout; }
     Level.Platform standingOn() { return standingOn; }
 
-    int sigmaTerms() {
-        return 1 + Math.min(3, (int) (sigmaHeld / SIGMA_STEP));
-    }
     boolean grounded() { return grounded; }
     boolean dashing() { return dashTime > 0; }
     double dashProgress() { return 1 - dashTime / DASH_SECONDS; }
     boolean ducking() { return ducking; }
     boolean locked() { return locked; }
     boolean running() { return running; }
-    double runPhase() { return runPhase; }
+    int runCel() { return (int) (runPhase * 6); }
     double verticalSpeed() { return vy; }
     int facing() { return facing; }
     int health() { return health; }
@@ -549,7 +566,7 @@ final class Hero {
     boolean doubleJumpUsed() { return doubleJumpUsed; }
     boolean parrying() { return parryTimer > 0; }
     boolean usingSpecial() { return specialTimer > 0; }
-    boolean shootingPose() { return shootPose > 0; }
+    boolean shootingPose() { return shootPose > 0 || holdingFire; }
     double shootPoseTime() { return shootPose; }
     double aimX() { return aimX; }
     double aimY() { return aimY; }

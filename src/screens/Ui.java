@@ -100,15 +100,6 @@ final class Ui {
         g.fillPolygon(new int[]{x, x + 12, x}, new int[]{y - 8, y, y + 8}, 3);
     }
 
-    static void arrowDown(Graphics2D g, int x, int y, double clock) {
-        int bob = (int) (Math.sin(clock * 7) * 6);
-        g.setColor(new Color(INK));
-        g.fillPolygon(new int[]{x - 22, x + 22, x}, new int[]{y + bob - 4, y + bob - 4, y + bob + 24}, 3);
-        g.setColor(new Color(GOLD));
-        g.fillPolygon(new int[]{x - 16, x + 16, x}, new int[]{y + bob, y + bob, y + bob + 17}, 3);
-        g.fillRect(x - 6, y + bob - 26, 12, 24);
-    }
-
     static int keycap(Graphics2D g, String label, int x, int y) {
         g.setFont(Fonts.f12);
         int w = Math.max(26, g.getFontMetrics().stringWidth(label) + 14);
