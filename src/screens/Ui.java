@@ -47,7 +47,7 @@ final class Ui {
     }
 
     static boolean blink(double clock) {
-        return (int) (clock * 5) % 2 == 0;
+        return (int) (clock * 2.5) % 2 == 0;
     }
 
     static void card(Graphics2D g, int x, int y, int w, int h, int fill, boolean highlighted) {
