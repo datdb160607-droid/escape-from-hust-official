@@ -61,15 +61,16 @@ final class SettingsScreen implements Screen {
         Ui.board(g, 170, 104, 620, 392);
         String[] rows = rows();
         Save s = app.save;
+        boolean lit = Ui.blink(clock);
         for (int i = 0; i < rows.length; i++) {
             int y = 150 + i * 50;
             boolean on = i == index;
             if (on) {
-                Art.fill(g, 0x1EFFFFFF, 190, y - 24, 580, 40);
+                if (lit) Art.fill(g, 0x1EFFFFFF, 190, y - 24, 580, 40);
                 Ui.pointer(g, 200 + (int) (Math.sin(clock * 8) * 3), y - 4, Ui.GOLD);
             }
             g.setFont(Fonts.f24);
-            Fonts.outlined(g, rows[i], Fonts.f24, 380, y - 6, on ? Ui.GOLD : Ui.CHALK, Ui.INK);
+            Fonts.outlined(g, rows[i], Fonts.f24, 380, y - 6, on && lit ? Ui.GOLD : Ui.CHALK, Ui.INK);
             switch (i) {
                 case 0 -> bar(g, 560, y - 16, s.musicVolume);
                 case 1 -> bar(g, 560, y - 16, s.sfxVolume);

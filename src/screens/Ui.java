@@ -46,22 +46,27 @@ final class Ui {
         return lines;
     }
 
+    static boolean blink(double clock) {
+        return (int) (clock * 5) % 2 == 0;
+    }
+
     static void card(Graphics2D g, int x, int y, int w, int h, int fill, boolean highlighted) {
         Art.draw(g, String.format("ui/card-%dx%d-%06x%s", w, h, fill & 0xFFFFFF, highlighted ? "-on" : ""), x, y);
     }
 
     static void menu(Graphics2D g, String[] items, int selected, int cx, int top, int spacing, double clock) {
+        boolean lit = blink(clock);
         for (int i = 0; i < items.length; i++) {
             int y = top + i * spacing;
             boolean on = i == selected;
             if (on) {
                 // Long items push the highlight and the pointer outwards.
                 int half = Math.max(170, g.getFontMetrics(Fonts.f24).stringWidth(items[i]) / 2 + 40);
-                Art.fill(g, 0x1EFFFFFF, cx - half, y - 22, half * 2, 36);
+                if (lit) Art.fill(g, 0x1EFFFFFF, cx - half, y - 22, half * 2, 36);
                 int bob = (int) (Math.sin(clock * 8) * 3);
                 pointer(g, cx - half + 20 + bob, y - 4, GOLD);
             }
-            Fonts.outlined(g, items[i], Fonts.f24, cx, y - 6, on ? GOLD : CHALK, INK);
+            Fonts.outlined(g, items[i], Fonts.f24, cx, y - 6, on && lit ? GOLD : CHALK, INK);
         }
     }
 

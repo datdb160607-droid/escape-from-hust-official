@@ -63,15 +63,16 @@ final class ControlsScreen implements Screen {
         Ui.big(g, "ĐỔI PHÍM", Screen.WIDTH / 2.0, 50, 1.3, Ui.RED);
         Ui.board(g, 180, 86, 600, 420);
         Controls c = app.controls();
+        boolean lit = Ui.blink(clock);
         for (int i = 0; i < ACTIONS.length + 2; i++) {
             int y = 116 + i * 30;
             boolean on = i == index;
             if (on) {
-                Art.fill(g, 0x1EFFFFFF, 196, y - 18, 568, 30);
+                if (lit) Art.fill(g, 0x1EFFFFFF, 196, y - 18, 568, 30);
                 Ui.pointer(g, 206, y - 3, Ui.GOLD);
             }
             if (i < ACTIONS.length) {
-                Fonts.outlined(g, NAMES[i], Fonts.f24, 380, y - 4, on ? Ui.GOLD : Ui.CHALK, Ui.INK);
+                Fonts.outlined(g, NAMES[i], Fonts.f24, 380, y - 4, on && lit ? Ui.GOLD : Ui.CHALK, Ui.INK);
                 if (on && waiting) {
                     Fonts.outlined(g, (int) (clock * 3) % 2 == 0 ? "Nhấn phím mới..." : "", Fonts.f24, 630, y - 4, 0xFFFFFF, Ui.INK);
                 } else {
@@ -79,7 +80,7 @@ final class ControlsScreen implements Screen {
                 }
             } else {
                 String label = i == ACTIONS.length ? "Khôi phục mặc định" : "Quay lại";
-                Fonts.outlined(g, label, Fonts.f24, 480, y - 4, on ? Ui.GOLD : Ui.CHALK, Ui.INK);
+                Fonts.outlined(g, label, Fonts.f24, 480, y - 4, on && lit ? Ui.GOLD : Ui.CHALK, Ui.INK);
             }
         }
         Fonts.outlined(g, "Esc luôn là Tạm dừng · F11 bật/tắt toàn màn hình", Fonts.f12,

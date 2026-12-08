@@ -107,7 +107,7 @@ final class LevelSelectScreen implements Screen {
         int lift = on ? (int) (Math.sin(clock * 5) * 3) - 6 : 0;
         y += lift;
         int levelId = i + 1;
-        Ui.card(g, x, y, w, h, 0xFFFDF5, on);
+        Ui.card(g, x, y, w, h, 0xFFFDF5, on && Ui.blink(clock));
         Fonts.outlined(g, "MÀN " + (i + 1), Fonts.f24, x + w / 2.0, y + 24, Ui.RED, Ui.PAPER);
         g.drawImage(i == 0 ? thumbnail() : i == 1 ? thumbnail2() : thumbnail3(), x + 10, y + 44, w - 20, 120, null);
         int fw = w - 21;
