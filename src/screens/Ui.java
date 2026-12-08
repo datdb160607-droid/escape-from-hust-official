@@ -20,7 +20,6 @@ final class Ui {
     static void notebook(Graphics2D g, double clock) {
         int off = (int) (clock * 6) % 24;
         // The grid repeats every 24 units, so one sheet a little larger than the screen slides up and left and starts again.
-        int w = Screen.WIDTH + 24, h = Screen.HEIGHT + 24;
         Art.draw(g, "ui/notebook-grid", -off, -off);
         Art.draw(g, "ui/notebook-margin", 0, 0);
     }

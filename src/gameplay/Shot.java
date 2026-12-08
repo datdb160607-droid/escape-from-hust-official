@@ -283,8 +283,7 @@ final class Shot {
                 glow(g, sx, y, radius + 4);
                 // Spinning, in steps small enough that its tips move at most a unit.
                 int steps = Art.turnSteps(16), frame = Art.turnStep(age * 14, steps);
-                int core = weapon.core, edge = weapon.glow;
-                Art.drawTurned(g, String.format("shot/pi-%06x", core & 0xFFFFFF), steps, frame, sx, y);
+                Art.drawTurned(g, String.format("shot/pi-%06x", weapon.core & 0xFFFFFF), steps, frame, sx, y);
             }
             case BIG_PLUS -> {
                 glow(g, sx, y, radius * 1.3);
@@ -303,10 +302,8 @@ final class Shot {
             }
             case ORBIT -> {
                 glow(g, sx, y, radius);
-                double scale = radius / 5;
                 int steps = Art.turnSteps(radius + 4), frame = Art.turnStep(angle + Math.PI / 2, steps);
-                int core = weapon.core, edge = weapon.glow, box = (int) (radius * 3);
-                Art.drawTurned(g, String.format("shot/orbit-%06x-%d", core & 0xFFFFFF, (int) radius), steps, frame, sx, y);
+                Art.drawTurned(g, String.format("shot/orbit-%06x-%d", weapon.core & 0xFFFFFF, (int) radius), steps, frame, sx, y);
             }
         }
     }

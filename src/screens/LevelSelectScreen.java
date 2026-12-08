@@ -78,9 +78,9 @@ final class LevelSelectScreen implements Screen {
                 app.save.easy = !app.save.easy;
                 app.save.write();
             } else if (item.startsWith("Đánh boss")) {
-                app.startBoss(popupCard + 1);
+                app.showLoadout(() -> app.startBoss(popupCard + 1));
             } else if (item.startsWith("Thử kết ẩn")) {
-                app.callDad(popupCard + 1);
+                app.showLoadout(() -> app.callDad(popupCard + 1));
             } else {
                 popup = false;
             }

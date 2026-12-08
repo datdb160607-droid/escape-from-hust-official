@@ -51,11 +51,6 @@ final class Effect {
             case BOOM, BIG_BOOM -> {
                 // Twenty pictures from the first flash to the last.
                 int frame = Math.min(20, (int) (t * 20));
-                double k = frame / 20.0;
-                int max = kind == Kind.BOOM ? 70 : 120;
-                int r = (int) (max * (0.3 + 0.7 * k));
-                int ring = (int) (r * 1.2);
-                int box = ring + 4;
                 Art.draw(g, "effect/" + (kind == Kind.BOOM ? "boom-" : "big-boom-") + frame, cx, cy);
             }
             case PARRY -> {
