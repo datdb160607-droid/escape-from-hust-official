@@ -944,29 +944,20 @@ final class BossTV extends Entity {
     static final class ScanBeam extends Entity {
         private double delay;
         private double t;
-        private final double active;
-        private static final double WARN = 0.9, ACTIVE = 0.5;
-
-        ScanBeam(double arenaLeft, double rightEdge, boolean low, double delay) {
-            super((arenaLeft + rightEdge) / 2, low ? Level.GROUND_Y - 26 : Level.GROUND_Y - 112,
-                (rightEdge - arenaLeft) / 2, 12);
-            this.delay = delay;
-            this.active = ACTIVE;
-        }
+        private static final double WARN = 0.9, ACTIVE = 0.3;
 
         // A beam between two heights above the floor.
         ScanBeam(double arenaLeft, double rightEdge, double bottom, double top, double delay) {
             super((arenaLeft + rightEdge) / 2, Level.GROUND_Y - (bottom + top) / 2, (rightEdge - arenaLeft) / 2, (top - bottom) / 2);
             this.delay = delay;
-            this.active = 0.3;      // a single jump clears the foot beam for ~0.5 s, a double jump the waist beam for ~0.6 s
         }
 
         @Override
         void update(double dt, World world) {
             if (delay > 0) { delay -= dt; return; }
             t += dt;
-            harmful = t >= WARN && t < WARN + active;
-            if (t >= WARN + active) dead = true;
+            harmful = t >= WARN && t < WARN + ACTIVE;
+            if (t >= WARN + ACTIVE) dead = true;
         }
 
         @Override

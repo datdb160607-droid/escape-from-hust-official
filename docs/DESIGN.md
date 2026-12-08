@@ -66,7 +66,7 @@ Môn cuối, lúc bình minh: sân trường, phòng thí nghiệm Cơ học, ph
 - Cơ chế: băng chuyền, lò xo bật, bục treo trên con lắc, nam châm hút hoặc đẩy, phòng trọng lực ngược (đi trên trần), gió ngược trên mái.
 - Quái: vector nảy tường, nguyên tử (vỡ hạt nhân thì electron văng ra), lò xo đấm, lăng kính bắn 3 tia phản xạ, ampe kế phóng xung điện dọc sàn.
 - Mini-boss Con lắc Newton: 5 quả bi treo trên xe chạy dọc thanh ray trần. Các đòn: lắc va chạm trong lúc xe trượt theo người chơi (cuối lượt đứt dây, bi lăn dọc sàn); thả bi xuống chỗ người chơi đứng (có bóng đỏ báo trước), bi nảy 3 lần; dây giãn cho bi quét sát sàn; nửa máu sau thả 3 bi một lúc và chạy cả thanh ray từ đầu này sang đầu kia. Xe chạy tới đâu thì kệ ở đó cũng không an toàn. Parry quả bi hồng thì cả hàng đứng yên một lúc.
-- Boss Cây táo Newton (2600 máu): Táo rơi, Trọng lực đảo (cả mái lật ngược), Gió thu (cành quét, lá xoắn ốc), Đề cuối kỳ (dùng lại đòn của TV và Casio, đáp án A/B/C/D).
+- Boss Cây táo Newton có 2600 máu và ba pha. Táo rơi kéo dài đến 75% máu, Trọng lực đảo kéo dài đến 50%, rồi Gió thu dùng cành quét và lá xoắn ốc.
 - Qua màn: lễ tốt nghiệp, xếp loại theo điểm trung bình 3 màn.
 
 ## Kết ẩn

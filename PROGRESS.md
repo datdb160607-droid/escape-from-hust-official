@@ -36,7 +36,7 @@ Chi tiết lối chơi xem [docs/DESIGN.md](docs/DESIGN.md).
 - [x] Map lúc bình minh dài 13 600: sân trường, 2 phòng thí nghiệm, hành lang, mái nhà.
 - [x] Băng chuyền, lò xo, con lắc, nam châm, phòng trọng lực ngược, gió.
 - [x] 5 loại quái vật lý, mini-boss Con lắc Newton.
-- [x] Boss Cây táo Newton 4 phase.
+- [x] Boss Cây táo Newton có ba pha gồm Táo rơi, Trọng lực đảo và Gió thu.
 - [x] Lễ tốt nghiệp sau khi qua màn.
 
 ## Cân bằng lại mini-boss

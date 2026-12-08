@@ -17,8 +17,9 @@ public class TreeTest {
         Controls c = new Controls();
         NewtonTree boss = null;
         int lastPhase = 0, ticks = 0, hits = 0, hp = s.hero().health();
-        double[] phaseAt = new double[6];
-        boolean[] shot = new boolean[6];
+        double[] phaseAt = new double[4];
+        boolean[] shot = new boolean[4];
+        boolean flippedShot = false;
         while (ticks < 60 * 300 && !s.walkingOut()) {
             for (Entity e : s.entities()) if (e instanceof NewtonTree b) boss = b;
             for (int k : new int[]{KeyEvent.VK_LEFT, KeyEvent.VK_RIGHT, KeyEvent.VK_X, KeyEvent.VK_UP, KeyEvent.VK_DOWN}) c.keyReleased(k); if (s.hero().grounded()) c.keyReleased(KeyEvent.VK_SPACE);
@@ -30,12 +31,17 @@ public class TreeTest {
             boolean jump = false;
             for (Entity e : s.entities()) {
                 if (e instanceof NewtonTree.RollingApple w && w.harmful && w.x - h.x > 0 && w.x - h.x < 120 && Math.abs(w.y - h.bodyCenterY()) < 80) jump = true;
-                if (e instanceof NewtonTree.Branch br && br.y > 400 && br.harmful == false && br.x - h.x < 60) {} if (e instanceof NewtonTree.Branch br2 && br2.y > 400 && br2.halfWidth > 0 && br2.x - br2.halfWidth - h.x < 120) jump = true;
+                if (e instanceof NewtonTree.Branch br && br.y > 400 && br.halfWidth > 0 && br.x - br.halfWidth - h.x < 120) jump = true;
             }
-            boolean duck = false; for (Entity e : s.entities()) { if (e instanceof NewtonTree.Branch br3 && br3.y < 400 && br3.halfWidth > 0) jump = false; if (e instanceof BossTV.ScanBeam sb && sb.y < 400 && Math.abs(sb.y-h.bodyCenterY())<120) duck = true; if (e instanceof BossTV.ScanBeam sb2 && sb2.y > 400 && sb2.harmful) jump = true; } if (duck && h.grounded()) { c.keyReleased(KeyEvent.VK_LEFT); c.keyReleased(KeyEvent.VK_RIGHT); c.keyPressed(KeyEvent.VK_DOWN); }
+            for (Entity e : s.entities()) {
+                if (e instanceof NewtonTree.Branch br && br.y < 400 && br.halfWidth > 0) jump = false;
+            }
             if (jump && h.grounded()) c.keyPressed(KeyEvent.VK_SPACE);
             if (h.cards() >= 1 && h.grounded()) c.keyPressed(KeyEvent.VK_X);
-            if (boss != null && boss.phase() == 2 && !shot[5] && h.gravity() < 0 && h.grounded()) { shot[5] = true; snap(s, a[0] + "/tree-flip.png"); }
+            if (boss != null && boss.phase() == 2 && !flippedShot && h.gravity() < 0 && h.grounded()) {
+                flippedShot = true;
+                snap(s, a[0] + "/tree-flip.png");
+            }
             s.update(1 / 60.0, c);
             c.endTick();
             ticks++;
@@ -48,9 +54,9 @@ public class TreeTest {
             }
             if (s.expelledNow()) break;
         }
-        System.out.printf("%s %s: %s in %.1f s, hits %d, phases at %.0f/%.0f/%.0f/%.0f s%n", weapon, real ? "real" : "practice",
+        System.out.printf("%s %s: %s in %.1f s, hits %d, phases at %.0f/%.0f/%.0f s%n", weapon, real ? "real" : "practice",
             s.walkingOut() ? "BEAT THE TREE" : s.expelledNow() ? "EXPELLED" : "not beaten", ticks / 60.0, hits,
-            phaseAt[1], phaseAt[2], phaseAt[3], phaseAt[4]);
+            phaseAt[1], phaseAt[2], phaseAt[3]);
     }
 
     static void snap(LevelScreen s, String path) throws Exception {
