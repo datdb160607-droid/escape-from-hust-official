@@ -6,10 +6,11 @@ import java.awt.event.KeyEvent;
 final class ControlsScreen implements Screen {
     private static final Controls.Action[] ACTIONS = {
         Controls.Action.LEFT, Controls.Action.RIGHT, Controls.Action.UP, Controls.Action.DOWN, Controls.Action.JUMP,
-        Controls.Action.SHOOT, Controls.Action.DASH, Controls.Action.LOCK, Controls.Action.SPECIAL, Controls.Action.SWAP};
+        Controls.Action.SHOOT, Controls.Action.DASH, Controls.Action.LOCK, Controls.Action.SPECIAL, Controls.Action.SWAP,
+        Controls.Action.AIM_HIGH};
     private static final String[] NAMES = {
         "Sang trái", "Sang phải", "Ngắm lên", "Cúi / ngắm xuống", "Nhảy · nhảy đôi · parry",
-        "Bắn", "Lướt", "Đứng khóa hướng", "Chiêu đặc biệt", "Đổi vũ khí"};
+        "Bắn", "Lướt", "Đứng khóa hướng", "Chiêu đặc biệt", "Đổi vũ khí", "Ngắm thẳng lên"};
 
     private final App app;
     private final Screen back;
@@ -64,7 +65,7 @@ final class ControlsScreen implements Screen {
         Ui.board(g, 180, 86, 600, 420);
         Controls c = app.controls();
         for (int i = 0; i < ACTIONS.length + 2; i++) {
-            int y = 120 + i * 32;
+            int y = 116 + i * 30;
             boolean on = i == index;
             if (on) {
                 g.setColor(new Color(255, 255, 255, 30));

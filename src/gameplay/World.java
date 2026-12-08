@@ -32,9 +32,6 @@ interface World {
 
     boolean easy();
 
-    // Lớp tài năng: the hardest mode, unlocked by clearing all three levels on Khó.
-    boolean talent();
-
     void bossDefeated();
 
     void positivePoint(double x);

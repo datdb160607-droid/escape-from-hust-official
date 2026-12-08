@@ -1,4 +1,3 @@
-import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.util.ArrayList;
@@ -8,7 +7,7 @@ import java.util.Random;
 // Màn 3's boss: Newton's apple tree on the roof at sunrise
 final class NewtonTree extends Entity {
     static final double MAX_HEALTH = 2600;
-    private static final double[] PHASE_FLOOR = {MAX_HEALTH * 0.75, MAX_HEALTH * 0.5, MAX_HEALTH * 0.25};
+    private static final double[] PHASE_FLOOR = {MAX_HEALTH * 0.75, MAX_HEALTH * 0.5};
     static final double SKY_Y = 104;                  // the purple field the hero walks on, upside down
     private static final int INK = 0x14161C, BARK = 0x6B4A32, BARK_DARK = 0x4A3222, LEAF = 0x3F9A4A, LEAF_DARK = 0x2C7238, LEAF_LIGHT = 0x6CC46A;
 
@@ -66,19 +65,18 @@ final class NewtonTree extends Entity {
             }
             return;
         }
-        int wanted = health > PHASE_FLOOR[0] ? 1 : health > PHASE_FLOOR[1] ? 2 : health > PHASE_FLOOR[2] ? 3 : 4;
+        int wanted = health > PHASE_FLOOR[0] ? 1 : health > PHASE_FLOOR[1] ? 2 : 3;
         if (wanted != phase) {
             phase = wanted;
             phaseShift = 1.4;
             attackTimer = 1.6;
             step = 0;
-            clearAttacks(world);
+            clearAttacks();
             setFlip(world, false);
             flipClock = 0;
             switch (phase) {
                 case 2 -> world.banner("TRỌNG LỰC ĐẢO CHIỀU!", 1.4);
                 case 3 -> world.banner("GIÓ THU", 1.4);
-                default -> world.banner("ĐỀ CUỐI KỲ!", 1.6);
             }
         }
         if (phaseShift > 0) {
@@ -125,7 +123,7 @@ final class NewtonTree extends Entity {
             dead = false;
             health = Math.max(0, health);
             dying = 0;
-            clearAttacks(world);
+            clearAttacks();
             setFlip(world, false);
             world.banner("QUA MÔN VẬT LÝ!", 2.6);
         }
@@ -140,7 +138,7 @@ final class NewtonTree extends Entity {
         for (Entity e : owned) e.dead = true;
     }
 
-    private void clearAttacks(World world) {
+    private void clearAttacks() {
         for (Entity e : owned) e.dead = true;
         owned.clear();
     }
@@ -167,29 +165,6 @@ final class NewtonTree extends Entity {
                     case 0 -> { spawn(world, new Branch(arenaLeft, x - halfWidth, random.nextBoolean())); attackTimer = 2.2; }
                     case 1 -> { leafSpiral(world); attackTimer = 3.0; }
                     default -> { appleRain(world, 3, 0.3); attackTimer = 2.0; }
-                }
-            }
-            default -> {
-                if (world.talent() && s % 3 == 2) {
-                    universalGravity(world);
-                    attackTimer = GravityWell.TOTAL + 0.6;
-                    return;
-                }
-                switch (s % 5) {
-                    case 0 -> { formulaLines(world); attackTimer = 2.6; }
-                    case 1 -> { answers(world); attackTimer = 2.4; }
-                    case 2 -> {
-                        CasioBoss.GraphLaser.Kind[] kinds = CasioBoss.GraphLaser.Kind.values();
-                        spawn(world, new CasioBoss.GraphLaser(arenaLeft, kinds[random.nextInt(kinds.length)], world.hero().x));
-                        attackTimer = 2.8;
-                    }
-                    case 3 -> {
-                        boolean low = random.nextBoolean();
-                        spawn(world, new BossTV.ScanBeam(arenaLeft, heroSpaceRight(), low, 0));
-                        spawn(world, new BossTV.ScanBeam(arenaLeft, heroSpaceRight(), !low, 1.0));
-                        attackTimer = 2.8;
-                    }
-                    default -> { appleRain(world, 5, 0.26); attackTimer = 2.4; }
                 }
             }
         }
@@ -225,49 +200,13 @@ final class NewtonTree extends Entity {
         }
     }
 
-    private void formulaLines(World world) {
-        String[] f = {"F = ma", "p = mv", "E = mc²", "v = s/t", "W = F·s", "F = kx", "a = F/m"};
-        double right = heroSpaceRight();
-        for (int i = 0; i < 3; i++) {
-            boolean low = random.nextBoolean();
-            double y = low ? Level.GROUND_Y - 20 : Level.GROUND_Y - 96;
-            spawn(world, new BossTV.CodeLine(right, y, f[random.nextInt(f.length)], i == 2, i * 0.75));
-        }
-    }
-
-    private void answers(World world) {
-        String[] abcd = {"A", "B", "C", "D"};
-        int right = random.nextInt(4);
-        for (int i = 0; i < 4; i++) {
-            double sx = x - 60 + random.nextDouble() * 60, sy = 160 + random.nextDouble() * 120;
-            double tx = world.hero().x + (i - 1.5) * 80, ty = world.hero().bodyCenterY();
-            double flight = 0.9 + i * 0.1;
-            double vx = (tx - sx) / flight, vy = (ty - sy) / flight - 900 * flight / 2;
-            spawn(world, new CasioBoss.FlyingKey(sx, sy, vx, vy, abcd[i], i == right, i * 0.15));
-        }
-    }
-
-    // Lớp tài năng: "Vạn vật hấp dẫn", the paper pulls the hero in while apples circle it.
-    private void universalGravity(World world) {
-        world.banner("VẠN VẬT HẤP DẪN", 1.2);
-        GravityWell well = new GravityWell(this);
-        spawn(world, well);
-        int pink = random.nextInt(8);
-        for (int i = 0; i < 8; i++) {
-            OrbitApple apple = new OrbitApple(well, i * Math.PI / 4, i == pink);
-            well.apples.add(apple);
-            spawn(world, apple);
-        }
-    }
-
     int phase() { return phase; }
 
     @Override
     void render(Graphics2D g, double cameraX, double clock) {
         if (phase == 2 && started) drawSky(g, cameraX, clock);
         double shake = phaseShift > 0 || dying >= 0 ? Math.sin(clock * 60) * 3 : 0;
-        if (phase == 4 && dying < 0) drawPaper(g, cameraX + shake, clock);
-        else drawTree(g, cameraX + shake, clock);
+        drawTree(g, cameraX + shake, clock);
     }
 
     private void drawSky(Graphics2D g, double cameraX, double clock) {
@@ -516,34 +455,6 @@ final class NewtonTree extends Entity {
             px(g, left, top, cx + i + 1, ey + 15 + mh, 1, 1, 0xD8B48A);
         }
     }
-    private void drawPaper(Graphics2D g, double cameraX, double clock) {
-        int cx = (int) (x - cameraX), top = 110, bottom = (int) Level.GROUND_Y;
-        Graphics2D p = (Graphics2D) g.create();
-        p.rotate(Math.sin(clock * 1.5) * 0.03, cx, (top + bottom) / 2.0);
-        p.setColor(new Color(INK));
-        p.fillRect(cx - 124, top - 4, 248, bottom - top + 4);
-        p.setColor(new Color(flashing() ? 0xFFE0E0 : 0xF7F3E8));
-        p.fillRect(cx - 120, top, 240, bottom - top - 2);
-        p.setColor(new Color(0xD8D2C0));
-        for (int y = top + 90; y < bottom - 10; y += 18) p.fillRect(cx - 104, y, 208, 1);
-        Fonts.outlined(p, "ĐỀ THI CUỐI KỲ", Fonts.f24, cx, top + 24, 0xCD1628, 0xF7F3E8);
-        Fonts.outlined(p, "Vật lý đại cương", Fonts.f12, cx, top + 50, 0x2A2D33, 0xF7F3E8);
-        Fonts.outlined(p, "Thời gian: 90 phút", Fonts.f12, cx, top + 68, 0x5C636C, 0xF7F3E8);
-        String[] q = {"Câu 1. F = ?", "Câu 2. p = ?", "Câu 3. g = ?", "Câu 4. E = ?"};
-        for (int i = 0; i < q.length; i++) Fonts.outlined(p, q[i], Fonts.f12, cx - 50, top + 104 + i * 54, 0x2A2D33, 0xF7F3E8);
-        // Face: furious eyes in red pen.
-        int fy = top + 170;
-        p.setColor(new Color(0xCD1628));
-        p.setStroke(new BasicStroke(5));
-        p.drawLine(cx + 10, fy - 20, cx + 40, fy - 10);
-        p.drawLine(cx + 100, fy - 20, cx + 70, fy - 10);
-        p.fillOval(cx + 18, fy - 6, 16, 16);
-        p.fillOval(cx + 76, fy - 6, 16, 16);
-        p.drawArc(cx + 30, fy + 30, 50, 30, 20, 140);
-        Fonts.outlined(p, "0đ", Fonts.f36, cx + 56, bottom - 46, 0xCD1628, 0xF7F3E8);
-        p.dispose();
-    }
-
     // An apple aimed at where the hero stands
     static final class Apple extends Entity {
         private static final double WARN = 0.7;
@@ -643,97 +554,6 @@ final class NewtonTree extends Entity {
     }
 
     // A leaf flying out of the canopy along a spiral
-    // Pulls the hero towards the tree for a few seconds; ends early if the golden apple is parried
-    static final class GravityWell extends Entity {
-        static final double WARN = 0.8, PULL = 4.0, TOTAL = WARN + PULL;
-        private static final double STRENGTH = 230;
-        final List<OrbitApple> apples = new ArrayList<>();
-        final double cx, cy, radius = 230;
-        private double t;
-
-        GravityWell(NewtonTree tree) {
-            super(tree.x, 330, 0, 0);
-            cx = tree.x;
-            cy = 330;
-        }
-
-        double time() {
-            return t;
-        }
-
-        void end(World world) {
-            if (dead) return;
-            dead = true;
-            for (OrbitApple a : apples) {
-                a.dead = true;
-                world.effect(Effect.Kind.SHATTER, a.x, a.y);
-            }
-        }
-
-        @Override
-        void update(double dt, World world) {
-            t += dt;
-            if (t >= WARN) {
-                Hero h = world.hero();
-                h.nudge(Math.signum(cx - h.x) * STRENGTH * dt);
-            }
-            if (t >= TOTAL) end(world);
-        }
-
-        @Override
-        void render(Graphics2D g, double cameraX, double clock) {
-            int x0 = (int) (cx - cameraX);
-            g.setColor(new Color(150, 90, 230, t < WARN ? 150 : 80));
-            for (int i = 0; i < 3; i++) {
-                double k = ((clock * -0.9 + i / 3.0) % 1 + 1) % 1;
-                int r = (int) (60 + k * 520);
-                g.drawOval(x0 - r, (int) cy - r / 2, 2 * r, r);
-            }
-            if (t >= WARN) {
-                g.setColor(new Color(200, 150, 255, 160));
-                for (int i = 0; i < 6; i++) {
-                    int ax = x0 - 140 - ((int) (clock * 260) + i * 90) % 520, ay = 300 + (i % 3) * 60;
-                    g.fillPolygon(new int[]{ax + 10, ax - 2, ax - 2}, new int[]{ay, ay - 6, ay + 6}, 3);
-                }
-            }
-        }
-    }
-
-    // An apple circling the tree during Vạn vật hấp dẫn; the golden one can be parried to end it
-    static final class OrbitApple extends Entity {
-        private final GravityWell well;
-        private final double phase;
-
-        OrbitApple(GravityWell well, double phase, boolean pink) {
-            super(well.cx, well.cy, 14, 14);
-            this.well = well;
-            this.phase = phase;
-            parryable = pink;
-        }
-
-        @Override
-        void update(double dt, World world) {
-            double t = well.time();
-            double grow = Math.min(1, t / GravityWell.WARN);
-            double a = phase + t * 1.6;
-            x = well.cx + Math.cos(a) * well.radius * grow;
-            y = well.cy + Math.sin(a) * well.radius * grow * 0.75;
-            harmful = t >= GravityWell.WARN;
-            if (well.dead) dead = true;
-        }
-
-        @Override
-        void parried(World world) {
-            world.effect(Effect.Kind.PARRY, x, y);
-            well.end(world);
-        }
-
-        @Override
-        void render(Graphics2D g, double cameraX, double clock) {
-            Apple.drawApple(g, (int) Math.round(x - cameraX), (int) Math.round(y), 16, parryable);
-        }
-    }
-
     static final class Leaf extends Entity {
         private final double ox, oy, angle0;
         private final int turn;

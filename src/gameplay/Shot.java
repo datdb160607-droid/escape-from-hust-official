@@ -5,18 +5,7 @@ import java.util.Map;
 
 // A hero projectile: the weapons' normal shots and their special moves
 final class Shot {
-    enum Kind { PLUS, TIMES, INTEGRAL, PI, BIG_PLUS, BOMB, ZONE, ORBIT, SIGMA, SIGMA_RAIN }
-
-    static final double SIGMA_DAMAGE = 1.3;
-
-    static Shot[] fireSigma(Weapon weapon, int terms, double x, double y, double dx, double dy, double damageScale) {
-        Shot[] fan = new Shot[terms];
-        for (int i = 0; i < terms; i++) {
-            double a = Math.atan2(dy, dx) + (i - (terms - 1) / 2.0) * Math.toRadians(5);
-            fan[i] = straight(Kind.SIGMA, weapon, x, y, Math.cos(a), Math.sin(a), 1000, SIGMA_DAMAGE * damageScale, 0.8, 7);
-        }
-        return fan;
-    }
+    enum Kind { PLUS, TIMES, INTEGRAL, PI, BIG_PLUS, BOMB, ZONE, ORBIT }
 
     static final double DAMAGE_PER_CARD = 60;
 
@@ -63,9 +52,6 @@ final class Shot {
             case INTEGRAL -> {
                 Shot s = straight(Kind.INTEGRAL, weapon, x, y, dx, dy, 640, 2.1 * damageScale, 1.6, 8);
                 return new Shot[]{s};
-            }
-            case SIGMA -> {
-                return fireSigma(weapon, 1, x, y, dx, dy, damageScale);
             }
             case PI -> {
                 Shot s = straight(Kind.PI, weapon, x, y, dx, dy, 780, 4.4 * damageScale, 1.25, 12);
@@ -135,37 +121,6 @@ final class Shot {
                 }
                 return zones;
             }
-            case SIGMA -> {
-                if (!powered) {
-                    // A wide fan of six terms.
-                    Shot[] fan = new Shot[6];
-                    for (int i = 0; i < 6; i++) {
-                        double a = Math.atan2(dy, dx) + (i - 2.5) * Math.toRadians(14);
-                        Shot s = new Shot(Kind.SIGMA, weapon, true, false, x, y);
-                        s.vx = Math.cos(a) * 950;
-                        s.vy = Math.sin(a) * 950;
-                        s.radius = 10;
-                        s.damage = 5;
-                        s.life = 0.9;
-                        fan[i] = s;
-                    }
-                    return fan;
-                }
-                // "Σ∞": a rain of fourteen sigmas falling across the screen ahead.
-                double facing = dx >= 0 ? 1 : -1;
-                Shot[] rain = new Shot[14];
-                for (int i = 0; i < 14; i++) {
-                    double drop = -40 - (i % 4) * 70;
-                    Shot s = new Shot(Kind.SIGMA_RAIN, weapon, true, true, x + facing * (90 + i * 50),
-                        gs > 0 ? drop : Screen.HEIGHT - drop);
-                    s.vy = 950 * gs;      // upside down it rains up toward the ceiling
-                    s.radius = 14;
-                    s.damage = 11;
-                    s.life = 2.0;
-                    rain[i] = s;
-                }
-                return rain;
-            }
             case PI -> {
                 int count = powered ? 3 : 1;
                 Shot[] orbit = new Shot[count];
@@ -191,14 +146,7 @@ final class Shot {
             return;
         }
         switch (kind) {
-            case PLUS, TIMES, BIG_PLUS, SIGMA -> move(dt);
-            case SIGMA_RAIN -> {
-                move(dt);
-                if (vy > 0 ? y >= Level.GROUND_Y - 4 : hitsCeiling(world, 4)) {
-                    world.effect(Effect.Kind.HIT, x, y);
-                    dead = true;
-                }
-            }
+            case PLUS, TIMES, BIG_PLUS -> move(dt);
             case INTEGRAL -> {
                 if (homing == null || homing.dead) homing = nearestTarget(world, 900, true);
                 if (homing != null) {
@@ -357,17 +305,6 @@ final class Shot {
                 g.drawOval((int) sx - r, (int) y - r, r * 2, r * 2);
                 g.drawOval((int) sx - r + 4, (int) y - r + 4, r * 2 - 8, r * 2 - 8);
                 Glyphs.draw(g, Glyphs.INTEGRAL, sx, y, radius / 6, weapon.core, weapon.glow);
-            }
-            case SIGMA -> {
-                glow(g, sx, y, radius + 4);
-                Glyphs.draw(g, Glyphs.SIGMA, sx, y, special ? 3 : 2, weapon.core, weapon.glow);
-            }
-            case SIGMA_RAIN -> {
-                // A falling sigma with a short streak behind it.
-                g.setColor(new Color(62, 156, 90, 90));
-                g.fillRect((int) sx - 3, (int) y - 46, 6, 40);
-                glow(g, sx, y, radius + 6);
-                Glyphs.draw(g, Glyphs.SIGMA, sx, y, 3.5, weapon.core, weapon.glow);
             }
             case ORBIT -> {
                 glow(g, sx, y, radius);

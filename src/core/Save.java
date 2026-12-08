@@ -3,7 +3,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,22 +19,14 @@ final class Save {
     // Progress.
     boolean storySeen;
     boolean tutorialDone;
-    boolean shopTutorialPending;
-    boolean shopTutorialDone;
     final Set<Integer> levelsCleared = new TreeSet<>();
     final Map<Integer, Double> bestGrade = new LinkedHashMap<>();
     final Set<Integer> clearedNormal = new TreeSet<>();
     final Set<Integer> clearedPerfect = new TreeSet<>();
     boolean graduated;
     final Map<Integer, Set<Integer>> coinsTaken = new LinkedHashMap<>();
-    int bonusCoins;          // first-clear rewards
-    int coinsSpent;
-    final Set<Weapon> weapons = EnumSet.of(Weapon.PLUS, Weapon.TIMES);
-    final Set<Passive> passives = EnumSet.of(Passive.NONE);
     Loadout loadout = Loadout.starter();
     boolean easy;
-    // Lớp tài năng picked (only counts once unlocked).
-    boolean talent;
     boolean introComicSeen;
     boolean hiddenEndingSeen;
 
@@ -47,64 +38,28 @@ final class Save {
     final Map<Controls.Action, Integer> keys = new LinkedHashMap<>();
     boolean devMode;
 
-    boolean ownsWeapon(Weapon w) {
-        return devMode || weapons.contains(w);
-    }
-
     boolean unlocked(Passive p) {
-        if (p.unlock == null || devMode) return true;
+        if (devMode) return true;
         Set<Integer> all = Set.of(App.LEVEL_1, App.LEVEL_2, App.LEVEL_3);
         return switch (p) {
             case HOC_BA -> clearedNormal.containsAll(all);
             case QUAN_HE -> clearedPerfect.containsAll(all);
-            default -> false;
+            default -> true;
         };
     }
 
-    // Lớp tài năng opens once all three levels are cleared on Khó.
-    boolean talentUnlocked() {
-        return devMode || clearedNormal.containsAll(Set.of(App.LEVEL_1, App.LEVEL_2, App.LEVEL_3));
-    }
-
-    boolean talentOn() {
-        return talent && !easy && talentUnlocked();
-    }
-
-    // What the difficulty picker shows: Lớp tài năng can be picked while locked, marked as such.
-    String difficultyPick() {
-        return easy ? "Thường" : talent ? (talentUnlocked() ? "Lớp tài năng" : "Lớp tài năng (khóa)") : "Khó";
-    }
-
-    boolean pickedLockedTalent() {
-        return talent && !easy && !talentUnlocked();
-    }
-
     String difficultyName() {
-        return easy ? "Thường" : talentOn() ? "Lớp tài năng" : "Khó";
+        return difficultyName(easy);
     }
 
-    boolean ownsPassive(Passive p) {
-        if (p == Passive.NONE || devMode) return true;
-        return p.unlock != null ? unlocked(p) : passives.contains(p);
+    static String difficultyName(boolean easy) {
+        return easy ? "Thường" : "Khó";
     }
 
-    List<Weapon> ownedWeapons() {
-        List<Weapon> out = new ArrayList<>();
-        for (Weapon w : Weapon.values()) if (ownsWeapon(w)) out.add(w);
-        return out;
-    }
-
-    List<Passive> ownedPassives() {
+    List<Passive> availablePassives() {
         List<Passive> out = new ArrayList<>();
-        for (Passive p : Passive.values()) if (ownsPassive(p)) out.add(p);
+        for (Passive p : Passive.values()) if (unlocked(p)) out.add(p);
         return out;
-    }
-
-    int wallet() {
-        if (devMode) return 99;
-        int taken = 0;
-        for (Set<Integer> s : coinsTaken.values()) taken += s.size();
-        return taken + bonusCoins - coinsSpent;
     }
 
     Set<Integer> coinsTaken(int level) {
@@ -118,8 +73,6 @@ final class Save {
             Map<String, String> m = parse(Files.readString(FILE, StandardCharsets.UTF_8));
             s.storySeen = bool(m, "storySeen");
             s.tutorialDone = bool(m, "tutorialDone");
-            s.shopTutorialPending = bool(m, "shopTutorialPending");
-            s.shopTutorialDone = bool(m, "shopTutorialDone");
             for (String v : list(m, "levelsCleared")) s.levelsCleared.add(Integer.parseInt(v));
             for (String v : list(m, "bestGrade")) {
                 String[] kv = v.split(":");
@@ -132,18 +85,9 @@ final class Save {
             for (String v : list(m, "clearedNormal")) s.clearedNormal.add(Integer.parseInt(v));
             for (String v : list(m, "clearedPerfect")) s.clearedPerfect.add(Integer.parseInt(v));
             s.graduated = bool(m, "graduated");
-            s.bonusCoins = integer(m, "bonusCoins", 0);
-            s.coinsSpent = integer(m, "coinsSpent", 0);
-            for (String v : list(m, "weapons")) s.weapons.add(Weapon.valueOf(v));
-            for (String v : list(m, "passives")) {
-                Passive p = passive(v);
-                if (p != null) s.passives.add(p);
-            }
-            List<String> lo = list(m, "loadout");
-            if (lo.size() == 3) s.loadout = new Loadout(Weapon.valueOf(lo.get(0)), Weapon.valueOf(lo.get(1)),
-                passive(lo.get(2)) == null ? Passive.NONE : passive(lo.get(2)));
+            List<String> equipment = list(m, "loadout");
+            if (equipment.size() == 3) s.loadout = readLoadout(equipment);
             s.easy = bool(m, "easy");
-            s.talent = bool(m, "talent");
             s.introComicSeen = bool(m, "introComicSeen");
             s.hiddenEndingSeen = bool(m, "hiddenEndingSeen");
             s.devMode = bool(m, "devMode");
@@ -166,8 +110,6 @@ final class Save {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("storySeen", storySeen);
         m.put("tutorialDone", tutorialDone);
-        m.put("shopTutorialPending", shopTutorialPending);
-        m.put("shopTutorialDone", shopTutorialDone);
         m.put("levelsCleared", new ArrayList<>(levelsCleared));
         List<String> grades = new ArrayList<>();
         bestGrade.forEach((k, v) -> grades.add(k + ":" + v));
@@ -178,13 +120,8 @@ final class Save {
         m.put("clearedNormal", new ArrayList<>(clearedNormal));
         m.put("clearedPerfect", new ArrayList<>(clearedPerfect));
         m.put("graduated", graduated);
-        m.put("bonusCoins", bonusCoins);
-        m.put("coinsSpent", coinsSpent);
-        m.put("weapons", new ArrayList<>(weapons));
-        m.put("passives", new ArrayList<>(passives));
         m.put("loadout", List.of(loadout.first(), loadout.second(), loadout.passive()));
         m.put("easy", easy);
-        m.put("talent", talent);
         m.put("introComicSeen", introComicSeen);
         m.put("hiddenEndingSeen", hiddenEndingSeen);
         m.put("devMode", devMode);
@@ -230,6 +167,24 @@ final class Save {
         Matcher matcher = ENTRY.matcher(text);
         while (matcher.find()) m.put(matcher.group(1), matcher.group(2));
         return m;
+    }
+
+    private static Loadout readLoadout(List<String> equipment) {
+        Weapon first = savedWeapon(equipment.get(0));
+        Weapon second = savedWeapon(equipment.get(1));
+        // A removed weapon falls back to a starter weapon, keeping the other slot if possible.
+        if (first == null) first = second == Weapon.PLUS ? Weapon.TIMES : Weapon.PLUS;
+        if (second == null || second == first) second = first == Weapon.TIMES ? Weapon.PLUS : Weapon.TIMES;
+        Passive passive = passive(equipment.get(2));
+        return new Loadout(first, second, passive == null ? Passive.NONE : passive);
+    }
+
+    private static Weapon savedWeapon(String name) {
+        try {
+            return Weapon.valueOf(name);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     private static Passive passive(String name) {

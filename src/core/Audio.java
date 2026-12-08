@@ -8,7 +8,7 @@ import javax.sound.sampled.FloatControl;
 
 // Every sound is synthesised in code
 final class Audio {
-    enum Sfx { SHOOT, HIT, HURT, JUMP, DASH, PARRY, SPECIAL, COIN, CHECKPOINT, EXPLODE, MENU_MOVE, MENU_SELECT, DEATH, VICTORY, BUY, BELL, THUNDER }
+    enum Sfx { SHOOT, HIT, HURT, JUMP, DASH, PARRY, SPECIAL, COIN, CHECKPOINT, EXPLODE, MENU_MOVE, MENU_SELECT, DEATH, VICTORY, BELL, THUNDER }
 
     enum Song { MENU, RUN, BOSS, RAIN }
 
@@ -212,7 +212,6 @@ final class Audio {
                 for (int i = 0; i < notes.length; i++) tone(b, at(when[i]), i == notes.length - 1 ? 0.55 : 0.16, midi(notes[i]), 0.4);
                 return b;
             }
-            case BUY -> { float[] b = buffer(0.35); noise(b, 0, 0.05, 0.4, 6, 0.1); tone(b, at(0.04), 0.12, 1568, 0.4); tone(b, at(0.12), 0.22, 2093, 0.4); return b; }
         }
         return buffer(0.01);
     }

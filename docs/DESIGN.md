@@ -13,23 +13,22 @@ Sinh viên mặc áo khoác Bách Khoa đỏ `#CD1628`, huy hiệu đỏ vàng (
 
 | Vũ khí | Bắn thường | Chiêu |
 |---|---|---|
-| `+` Cộng (có sẵn) | thẳng, nhanh | dấu cộng khổng lồ xuyên mục tiêu |
-| `×` Nhân (có sẵn) | tỏa 3 tia tầm ngắn | bom nổ chéo |
-| `∫` Tích phân (mua) | đạn tự tìm | vùng sát thương bám mục tiêu |
-| `π` (mua) | vòng ra rồi quay về | vòng tròn quay quanh người chặn đạn |
-| `Σ` Tổng (mua) | giữ bắn lâu thì mỗi loạt thêm viên, tối đa 4 | quạt đạn hoặc mưa Σ |
+| `+` Cộng | thẳng, nhanh | dấu cộng khổng lồ xuyên mục tiêu |
+| `×` Nhân | tỏa 3 tia tầm ngắn | bom nổ chéo |
+| `∫` Tích phân | đạn tự tìm | vùng sát thương bám mục tiêu |
+| `π` | vòng ra rồi quay về | vòng tròn quay quanh người chặn đạn |
 
-Trước mỗi màn chọn 2 vũ khí (Tab để đổi) và 1 nội tại. Phím mặc định: mũi tên để chạy và ngắm, Z nhảy và parry, X bắn, Shift dash, C khóa hướng, V chiêu, Tab đổi vũ khí, Esc tạm dừng. Đổi phím được trong Cài đặt.
+Trước mỗi màn chọn 2 trong 4 vũ khí có sẵn (Tab để đổi) và 1 nội tại. Phím mặc định: mũi tên để chạy và ngắm, Z nhảy và parry, X bắn, Shift dash, C khóa hướng, V chiêu, Tab đổi vũ khí, Esc tạm dừng. Đổi phím được trong Cài đặt.
 
 ## Nội tại
 
 | Nội tại | Hiệu ứng | Cách có |
 |---|---|---|
-| 1 Đêm là đủ | trúng đòn: 50% không mất máu, 25% mất 1 tim, 25% mất 2 tim | mua |
-| XTTN 1.3 | 4 tim, sát thương giảm 10% | mua |
-| Học hành khoa học | 6 ô thẻ, chiêu mạnh chỉ tốn 3 | mua |
-| Học sinh nghèo vượt khó | 5 tim, sát thương +25%, chỉ 1 lần hồi sinh | mua |
-| Năm đầu, cứ chơi đi | thêm 1 lần hồi sinh, lần thua đầu chỉ "trượt 7 tín" | mua |
+| 1 Đêm là đủ | trúng đòn: 50% không mất máu, 25% mất 1 tim, 25% mất 2 tim | Có sẵn |
+| XTTN 1.3 | 4 tim, sát thương giảm 10% | Có sẵn |
+| Học hành khoa học | 6 ô thẻ, chiêu mạnh chỉ tốn 3 | Có sẵn |
+| Học sinh nghèo vượt khó | 5 tim, sát thương +25%, chỉ 1 lần hồi sinh | Có sẵn |
+| Năm đầu, cứ chơi đi | thêm 1 lần hồi sinh, lần thua đầu chỉ "trượt 7 tín" | Có sẵn |
 | Học bá | parry được mọi loại đạn, chỉ 2 tim | qua cả 3 màn ở mức Khó |
 | Quan hệ hơn tiền tệ | ???? (mở đường tới kết ẩn) | qua cả 3 màn ở mức Khó mà không chết lần nào |
 
@@ -37,12 +36,11 @@ Trước mỗi màn chọn 2 vũ khí (Tab để đổi) và 1 nội tại. Phí
 
 - Mỗi màn có 3 lần hồi sinh ở bảng "Điểm danh" gần nhất, mỗi lần chết là một mức cảnh cáo. Chết lần thứ tư thì bị đuổi học.
 - Chạm bảng Điểm danh lần đầu hồi 1 tim. Hạ mini-boss hay boss thì hiện bảng "Điểm tích cực", chạm vào hồi 1 tim.
-- Mỗi màn giấu 5 Điểm cộng, qua màn lần đầu được thêm 2. Điểm cộng dùng để mua đồ ở Căng tin và không mất khi chết.
-- Ba mức, mức nào boss cũng đủ phase:
+- Mỗi màn giấu 5 Điểm cộng để thu thập. Số đã nhặt được lưu và hiển thị trên thẻ môn thi và bảng điểm.
+- Hai mức, mức nào boss cũng đủ phase:
   - Thường: boss và mini-boss chậm hơn 15%, nhận thêm 20% sát thương.
   - Khó: đúng như thiết kế.
-  - Lớp tài năng (mở khi qua cả 3 màn ở mức Khó): boss và mini-boss trâu hơn khoảng 35%, nhanh hơn 10%. Ở phase cuối, mỗi boss có thêm một đòn riêng: TV "Ctrl + Alt + Del" (ba phím khổng lồ đập xuống, phím Del hồng parry thì TV đơ máy), Casio "Chia cho 0" (laser chạy theo hình số 8), Cây táo "Vạn vật hấp dẫn" (hút người chơi lại gần, táo bay vòng quanh, parry táo vàng để tắt), thầy GOAT "Quyết định đuổi học" (ba tờ quyết định đóng dấu xuống, parry con dấu hồng thì xé hết).
-- Bảng điểm sau màn chấm thang 10 theo thời gian, tim còn lại, số lần parry, số thẻ đã dùng và độ khó (Thường 1 điểm, Khó và Lớp tài năng 2 điểm).
+- Bảng điểm sau màn chấm thang 10 theo thời gian, tim còn lại, số lần parry, số thẻ đã dùng và độ khó (Thường 1 điểm, Khó 2 điểm).
 
 ## Màn 1: Nhập môn Lập trình
 
@@ -68,7 +66,7 @@ Môn cuối, lúc bình minh: sân trường, phòng thí nghiệm Cơ học, ph
 - Cơ chế: băng chuyền, lò xo bật, bục treo trên con lắc, nam châm hút hoặc đẩy, phòng trọng lực ngược (đi trên trần), gió ngược trên mái.
 - Quái: vector nảy tường, nguyên tử (vỡ hạt nhân thì electron văng ra), lò xo đấm, lăng kính bắn 3 tia phản xạ, ampe kế phóng xung điện dọc sàn.
 - Mini-boss Con lắc Newton: 5 quả bi treo trên xe chạy dọc thanh ray trần. Các đòn: lắc va chạm trong lúc xe trượt theo người chơi (cuối lượt đứt dây, bi lăn dọc sàn); thả bi xuống chỗ người chơi đứng (có bóng đỏ báo trước), bi nảy 3 lần; dây giãn cho bi quét sát sàn; nửa máu sau thả 3 bi một lúc và chạy cả thanh ray từ đầu này sang đầu kia. Xe chạy tới đâu thì kệ ở đó cũng không an toàn. Parry quả bi hồng thì cả hàng đứng yên một lúc.
-- Boss Cây táo Newton (2600 máu): Táo rơi, Trọng lực đảo (cả mái lật ngược), Gió thu (cành quét, lá xoắn ốc), Đề cuối kỳ (dùng lại đòn của TV và Casio, đáp án A/B/C/D).
+- Boss Cây táo Newton có 2600 máu và ba pha. Táo rơi kéo dài đến 75% máu, Trọng lực đảo kéo dài đến 50%, rồi Gió thu dùng cành quét và lá xoắn ốc.
 - Qua màn: lễ tốt nghiệp, xếp loại theo điểm trung bình 3 màn.
 
 ## Kết ẩn
@@ -77,4 +75,4 @@ Môn cuối, lúc bình minh: sân trường, phòng thí nghiệm Cơ học, ph
 
 ## Giao diện
 
-Tiêu đề, menu chính (Chơi, Hướng dẫn, Cài đặt, Thoát), chọn môn thi bằng 3 thẻ màn, máy bán hàng "Căng tin" ở dưới. Màn hướng dẫn đặt trong giảng đường. Mỗi màn mở đầu bằng một truyện tranh ngắn (Esc để bỏ qua). Âm thanh và nhạc chiptune tổng hợp bằng code. Có 1 ô lưu (`save.json`).
+Tiêu đề, menu chính (Chơi, Hướng dẫn, Cài đặt, Thoát), chọn môn thi bằng 3 thẻ màn. Màn hướng dẫn đặt trong giảng đường. Mỗi màn mở đầu bằng một truyện tranh ngắn (Esc để bỏ qua). Âm thanh và nhạc chiptune tổng hợp bằng code. Có 1 ô lưu (`save.json`).

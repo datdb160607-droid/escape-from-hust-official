@@ -12,9 +12,10 @@ $build = Join-Path $root "build"
 if (Test-Path $build) { Remove-Item -Recurse -Force $build }
 New-Item -ItemType Directory -Force "$build\classes", "$build\input" | Out-Null
 
-# Compile and copy only the assets the game uses (the sprite sheet, two fonts, licences).
+# Compile and copy the game's sprite sheets, fonts and licences.
 & "$jdk\javac.exe" -encoding UTF-8 --release 25 -d "$build\classes" (Get-ChildItem src -Recurse -Filter *.java).FullName
-foreach ($f in @("hero\hust-p1.png", "fonts\fusion-pixel-12px-proportional-latin.ttf",
+foreach ($f in @("hero\hust-p1.png", "hero\raised-aim.png", "hero\side-run.png",
+                 "fonts\fusion-pixel-12px-proportional-latin.ttf",
                  "fonts\fusion-pixel-8px-proportional-latin.ttf", "fonts\OFL.txt", "CREDITS.md")) {
     $src = Join-Path "assets" $f
     $dst = Join-Path "$build\classes\assets" $f

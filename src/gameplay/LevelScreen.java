@@ -6,6 +6,8 @@ import java.awt.Graphics2D;
 import java.awt.event.KeyEvent;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferByte;
+import java.awt.image.IndexColorModel;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -14,8 +16,8 @@ import java.util.function.Supplier;
 
 // A playable side-scrolling level
 final class LevelScreen implements Screen, World {
-    private static final double HERO_SCALE = 1.5;
-    private static final double HERO_FLOOR_Y = 95.5;
+    private static final double HERO_SCALE = RunAim.SCALE;
+    private static final double HERO_FLOOR_Y = RunAim.FLOOR;
     private static final double HERO_BODY_CENTER_Y = 63.5;
     private static final double CAMERA_LEAD = 0.40;
     private static final double PARRY_REACH = 24;
@@ -43,10 +45,9 @@ final class LevelScreen implements Screen, World {
     private Runnable onFinish = () -> { };
     private double lockLeft = Double.NaN;
     private int deaths;
-    private boolean easy, talent;
-    // Bosses and mini-bosses: Thường runs them 15% slower and they take 20% more damage;
-    // Lớp tài năng runs them 10% faster and they take about 35% less.
-    private static final double EASY_TEMPO = 0.85, EASY_DAMAGE = 1.2, TALENT_TEMPO = 1.1, TALENT_TOUGH = 1.35;
+    private boolean easy;
+    // Bosses and mini-bosses run slower and take more damage on Thường.
+    private static final double EASY_TEMPO = 0.85, EASY_DAMAGE = 1.2;
     private String bannerText = "";
     private double bannerTime;
     private double bannerLength = 1;
@@ -99,7 +100,7 @@ final class LevelScreen implements Screen, World {
             case GOAT_OFFICE -> GoatRoom.art(level, assets);
             default -> CampusArt.build(level, assets);
         };
-        this.hero = new Hero(level.startX);
+        this.hero = new Hero(level.startX, assets);
         hero.setLoadout(loadout);
         this.hudFont = assets.pixelFont.deriveFont(12f);
         this.hudBigFont = assets.pixelFont.deriveFont(24f);
@@ -162,7 +163,6 @@ final class LevelScreen implements Screen, World {
     @Override public void announce(String text) { showToast(text); }
     @Override public void banner(String text, double seconds) { bannerText = text; bannerTime = seconds; bannerLength = seconds; }
     @Override public boolean easy() { return easy; }
-    @Override public boolean talent() { return talent; }
 
     @Override
     public void bossDefeated() {
@@ -204,15 +204,11 @@ final class LevelScreen implements Screen, World {
     }
 
     private double bossTempo() {
-        return easy ? EASY_TEMPO : talent ? TALENT_TEMPO : 1;
+        return easy ? EASY_TEMPO : 1;
     }
 
     private double bossDamage() {
-        return easy ? EASY_DAMAGE : talent ? 1 / TALENT_TOUGH : 1;
-    }
-
-    void setTalent(boolean talent) {
-        this.talent = talent && !easy;
+        return easy ? EASY_DAMAGE : 1;
     }
 
     void setEasy(boolean easy) {
@@ -609,7 +605,8 @@ final class LevelScreen implements Screen, World {
     private static final int DARK_CELL = 2;
     private static final int[][] BAYER = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
     private java.awt.image.BufferedImage darkMask;
-    private int[] darkPixels;
+    private byte[] darkPixels;
+    private final double[] darkRadiusSquared = new double[16];
 
     // Dark everywhere except a pool of light round the hero and one round the light source.
     // Each 2x2 cell is either solid dark or clear, dithered at the edges of the light: blending a
@@ -620,18 +617,33 @@ final class LevelScreen implements Screen, World {
         double hx = hero.x - cameraX, hy = hero.bodyCenterY(), lx = darkLightX - cameraX, ly = darkLightY;
         int w = Screen.WIDTH / DARK_CELL, h = Screen.HEIGHT / DARK_CELL;
         if (darkMask == null) {
-            darkMask = g.getDeviceConfiguration().createCompatibleImage(w, h, java.awt.Transparency.BITMASK);
-            darkPixels = new int[w * h];
+            int[] palette = {0, 0xFF000000 | DARK};
+            IndexColorModel colors = new IndexColorModel(8, palette.length, palette, 0, true, 0,
+                java.awt.image.DataBuffer.TYPE_BYTE);
+            darkMask = new BufferedImage(w, h, BufferedImage.TYPE_BYTE_INDEXED, colors);
+            darkPixels = ((DataBufferByte) darkMask.getRaster().getDataBuffer()).getData();
         }
-        for (int y = 0; y < h; y++)
+        // Solve each dither threshold for the light radius once per frame.
+        for (int i = 0; i < darkRadiusSquared.length; i++) {
+            double level = (i + 0.5) / (16 * amount);
+            double radius = HERO_LIGHT * (0.6 + 0.4 * level);
+            darkRadiusSquared[i] = level < 1 ? radius * radius : Double.POSITIVE_INFINITY;
+        }
+        double spotToHeroArea = (double) HERO_LIGHT * HERO_LIGHT / (SPOT_LIGHT * SPOT_LIGHT);
+        for (int y = 0; y < h; y++) {
+            double py = y * DARK_CELL + DARK_CELL / 2.0;
+            double dyHero = py - hy, dySpot = py - ly;
+            double dyHeroSquared = dyHero * dyHero, dySpotSquared = dySpot * dySpot;
+            int[] thresholds = BAYER[y & 3];
             for (int x = 0; x < w; x++) {
-                double px = x * DARK_CELL + DARK_CELL / 2.0, py = y * DARK_CELL + DARK_CELL / 2.0;
-                double dh = Math.hypot(px - hx, py - hy) / HERO_LIGHT, dl = Math.hypot(px - lx, py - ly) / SPOT_LIGHT;
-                // Fully lit inside 60% of the radius, fading out over the rest.
-                double dark = amount * Math.max(0, Math.min(1, (Math.min(dh, dl) - 0.6) / 0.4));
-                darkPixels[y * w + x] = dark * 16 > BAYER[y & 3][x & 3] + 0.5 ? 0xFF000000 | DARK : 0;
+                double px = x * DARK_CELL + DARK_CELL / 2.0;
+                double dxHero = px - hx, dxSpot = px - lx;
+                double threshold = darkRadiusSquared[thresholds[x & 3]];
+                boolean shadow = dxHero * dxHero + dyHeroSquared > threshold
+                    && (dxSpot * dxSpot + dySpotSquared) * spotToHeroArea > threshold;
+                darkPixels[y * w + x] = shadow ? (byte) 1 : 0;
             }
-        darkMask.setRGB(0, 0, w, h, darkPixels, 0, w);
+        }
         g.drawImage(darkMask, 0, 0, Screen.WIDTH, Screen.HEIGHT, null);
     }
 
@@ -715,8 +727,8 @@ final class LevelScreen implements Screen, World {
         w.drawImage(art.near(), -nearBase, 0, null);
         w.dispose();
         AffineTransform t = new AffineTransform();
-        t.translate(-Math.round((nearArt - nearBase) * CampusArt.PX * GamePanel.BUFFER_SCALE)
-            / (double) GamePanel.BUFFER_SCALE, 0);
+        double renderScale = g.getTransform().getScaleX();
+        t.translate(-Math.round((nearArt - nearBase) * CampusArt.PX * renderScale) / renderScale, 0);
         t.scale(CampusArt.PX, CampusArt.PX);
         g.drawImage(world, t, null);
     }
@@ -894,25 +906,37 @@ final class LevelScreen implements Screen, World {
         }
         if (hero.invulnerable() && !hero.usingSpecial() && ((int) (hero.invulnerableTime() * 12)) % 2 == 0) return;
         int[] cell = heroCell();
-        // Running or in the air while shooting: legs of that frame, upper body of the shooting pose for the aim.
         boolean airborne = !hero.grounded() && cell[0] == 8;
-        boolean runShoot = hero.shootingPose() && !hero.dashing() && !hero.usingSpecial() && !hero.ducking()
+        boolean movingShot = hero.shootingPose() && !hero.dashing() && !hero.usingSpecial() && !hero.ducking()
             && (hero.running() || airborne);
-        GameAssets.HeroFrame frame = runShoot
-            ? assets.shootingFrame(cell[0], airborne ? 2 : cell[1], aimTorso()[0], aimTorso()[1])      // in the air: the rising legs (no hanging arm)
-            : assets.heroFrame(cell[0], cell[1]);
+        GameAssets.HeroFrame frame;
+        boolean raisedAim = hero.aimsAboveGround() && (hero.shootingPose() || hero.locked());
+        GameAssets.AimPose lowerAim = hero.lowerAimPose();
+        if (lowerAim != null) {
+            frame = lowerAim.frame();
+        } else if (raisedAim) {
+            frame = assets.raisedAimFrame(hero.raisedAimColumn(), hero.aimX() == 0, hero.recoilCel());
+        } else if (movingShot && hero.running()) {
+            frame = assets.sideRunFrame(cell[1]);
+        } else if (movingShot) {
+            int[] torso = aimTorso();
+            frame = assets.shootingFrame(8, 2, torso[0], torso[1]);
+        } else {
+            frame = assets.heroFrame(cell[0], cell[1]);
+        }
         if (frame == null) return;
         double anchorY = hero.grounded() || hero.dashing() || hero.usingSpecial()
             ? HERO_FLOOR_Y
             : (frame.top() + frame.bottom()) / 2.0 + (HERO_FLOOR_Y - HERO_BODY_CENTER_Y);
         AffineTransform t = new AffineTransform();
+        if (lowerAim != null) anchorY = lowerAim.anchorY();
         t.translate(Math.round(sx(hero.x) * 2) / 2.0, Math.round(hero.y * 2) / 2.0);
         t.scale(hero.facing() * HERO_SCALE, HERO_SCALE * hero.gravity());      // upside down on a ceiling
         t.translate(-GameAssets.HERO_CELL_WIDTH / 2.0, -anchorY);
         Composite old = g.getComposite();
         g.drawImage(frame.image(), t, null);
         g.setComposite(old);
-        if (runShoot) {
+        if (movingShot || raisedAim || lowerAim != null) {
             drawMuzzleFlash(g);
         }
         if (hero.locked()) {
@@ -926,11 +950,17 @@ final class LevelScreen implements Screen, World {
     private void drawMuzzleFlash(Graphics2D g) {
         if (hero.shootPoseTime() <= 0.18) return;
         double mx = sx(hero.muzzleX()), my = hero.muzzleY();
-        g.setColor(new Color(0xFFE27A));
-        int fx = (int) (mx + hero.aimX() * 6), fy = (int) (my + hero.aimY() * 6);
-        g.fillPolygon(new int[]{fx - 7, fx, fx + 7, fx}, new int[]{fy, fy - 7, fy, fy + 7}, 4);
-        g.setColor(Color.WHITE);
-        g.fillRect(fx - 2, fy - 2, 4, 4);
+        Graphics2D flash = (Graphics2D) g.create();
+        flash.translate(mx, my);
+        flash.rotate(Math.atan2(hero.aimY(), hero.aimX()));
+        double size = hero.recoilCel() == 0 ? 1 : 0.65;
+        flash.scale(size, size);
+        flash.setColor(new Color(0xFFD16A));
+        flash.fillPolygon(new int[]{1, 5, 4, 9, 17, 10, 12, 6},
+            new int[]{0, -2, -7, -3, -4, 1, 5, 3}, 8);
+        flash.setColor(Color.WHITE);
+        flash.fillPolygon(new int[]{2, 6, 11, 7}, new int[]{0, -2, -1, 2}, 4);
+        flash.dispose();
     }
 
     // The shooting pose whose arm points the way the hero aims.
@@ -950,7 +980,7 @@ final class LevelScreen implements Screen, World {
         }
         if (!hero.grounded()) return rise < -200 ? new int[]{8, 2} : new int[]{8, 3};
         if (hero.ducking()) return new int[]{0, 6};
-        if (hero.running()) return new int[]{2, (int) (hero.runPhase() * 6) % 6};
+        if (hero.running()) return new int[]{2, hero.runCel()};
         if (hero.shootingPose() || hero.locked()) {
             double up = hero.aimY() * hero.gravity();
             if (hero.aimX() == 0 && up < 0) return new int[]{3, 1};
@@ -1000,9 +1030,6 @@ final class LevelScreen implements Screen, World {
         g.setColor(new Color(0x2A2E36));
         g.fillRect(wx, baseY - 2, 40, 34);
         Glyphs.draw(g, hero.weapon().glyph, wx + 20, baseY + 15, 4, hero.weapon().core, hero.weapon().glow);
-        if (hero.weapon() == Weapon.SIGMA) {
-            Fonts.outlined(g, "n=" + hero.sigmaTerms(), Fonts.f12, wx + 30, baseY + 28, 0xD8FFD0, 0x14161C);
-        }
 
         // Top-left: bonus points.
         if (!level.coins.isEmpty()) {
@@ -1055,9 +1082,11 @@ final class LevelScreen implements Screen, World {
                 Screen.WIDTH / 2.0, 290, 0xFFFFFF, 0x14161C);
         }
         g.setFont(hudFont);
+        String fpsText = Math.round(fps.get()) + " FPS";
+        outlined(g, fpsText, Screen.WIDTH - 20 - g.getFontMetrics().stringWidth(fpsText), 54);
         if (debug) {
-            outlined(g, String.format("x=%.0f  cam=%.0f  fps=%.0f  shots=%d  ents=%d",
-                hero.x, cameraX, fps.get(), shots.size(), entities.size()), 20, 70);
+            outlined(g, String.format("x=%.0f  cam=%.0f  shots=%d  ents=%d",
+                hero.x, cameraX, shots.size(), entities.size()), 20, 70);
         }
     }
 
@@ -1224,11 +1253,11 @@ final class LevelScreen implements Screen, World {
             Fonts.outlined(g, "BẢNG PHÍM", Fonts.f24, Screen.WIDTH / 2.0, 108, Ui.GOLD, Ui.INK);
             Controls.Action[] actions = {Controls.Action.LEFT, Controls.Action.RIGHT, Controls.Action.UP, Controls.Action.DOWN,
                 Controls.Action.JUMP, Controls.Action.SHOOT, Controls.Action.DASH, Controls.Action.LOCK,
-                Controls.Action.SPECIAL, Controls.Action.SWAP, Controls.Action.PAUSE};
+                Controls.Action.SPECIAL, Controls.Action.SWAP, Controls.Action.AIM_HIGH, Controls.Action.PAUSE};
             String[] names = {"Sang trái", "Sang phải", "Ngắm lên", "Cúi / ngắm xuống", "Nhảy · nhảy đôi · parry",
-                "Bắn", "Lướt", "Đứng khóa hướng", "Chiêu đặc biệt", "Đổi vũ khí", "Tạm dừng"};
+                "Bắn", "Lướt", "Đứng khóa hướng", "Chiêu đặc biệt", "Đổi vũ khí", "Ngắm thẳng lên", "Tạm dừng"};
             for (int i = 0; i < actions.length; i++) {
-                int y = 140 + i * 28;
+                int y = 140 + i * 26;
                 Ui.keycap(g, Ui.keyName(keyNames.keyFor(actions[i])), 280, y - 4);
                 g.setFont(Fonts.f24);
                 g.setColor(new Color(Ui.CHALK));

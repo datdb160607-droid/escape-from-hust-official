@@ -14,7 +14,7 @@ abstract class Entity {
     boolean solid;
     boolean erasable;
     double health;
-    // Lớp tài năng: bosses run on a faster clock and their parts take less damage.
+    // Difficulty scales boss update speed and damage to boss parts.
     boolean boss, bossPart;
     private double flash;
 

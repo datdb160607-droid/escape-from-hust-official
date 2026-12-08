@@ -14,14 +14,13 @@ public class Main {
             app.window = window;
 
             // Developer shortcuts: --level1, --boss, --easy, --windowed.
+            if (options.contains("--easy")) save.easy = true;
             boolean toBoss = options.contains("--boss");
             if (options.contains("--level2") || options.contains("--level3")) {
                 if (options.contains("--level3")) app.startLevel3(); else app.startLevel2();
                 window.showGame(!options.contains("--windowed") && save.fullScreen);
                 return;
             }
-            if (options.contains("--easy")) save.easy = true;
-            if (options.contains("--talent")) save.talent = true;
             if (options.contains("--level1") || toBoss) {
                 app.startLevel1();
                 if (toBoss && panel.screen() instanceof LevelScreen level) level.teleport(Level1.ARENA_LEFT - 100);

@@ -31,9 +31,9 @@ Các file đặt ở default package nhưng chia theo thư mục cho gọn, nên
 
 Chạy kiểm tra: `.\tools\run-tests.ps1`.
 
-Game mở vào màn tiêu đề → menu → chọn môn thi. Tiến độ, Điểm cộng, đồ đã mua và cài đặt được lưu trong `save.json` cạnh thư mục chạy (xóa file này để chơi lại từ đầu).
+Game mở vào màn tiêu đề → menu → chọn môn thi → chọn trang bị. Trước khi vào thi, chọn hai trong bốn vũ khí có sẵn. Tiến độ, Điểm cộng đã nhặt, trang bị và cài đặt được lưu trong `save.json` cạnh thư mục chạy (xóa file này để chơi lại từ đầu).
 
-Tham số cho người phát triển: `--windowed` chạy trong cửa sổ, `--level1` vào thẳng màn 1, `--level2` vào thẳng màn 2, `--level3` vào thẳng màn 3, `--boss` vào thẳng trận boss, `--easy` mức Thường, `--talent` chế độ Lớp tài năng. F11 bật/tắt toàn màn hình.
+Tham số cho người phát triển: `--windowed` chạy trong cửa sổ, `--level1` vào thẳng màn 1, `--level2` vào thẳng màn 2, `--level3` vào thẳng màn 3, `--boss` vào thẳng trận boss, `--easy` mức Thường. F11 bật/tắt toàn màn hình.
 
 ## Đóng gói thành một file .exe
 
@@ -48,7 +48,8 @@ Tạo `dist\EscapeFromHUST-1.3.0.exe` (khoảng 29 MB, đã kèm Java): bấm đ
 | Phím | Việc |
 |---|---|
 | ← → | chạy |
-| ↓ | cúi; ↓ + Space: nhảy xuống xuyên bục |
+| ↑ / V | khi chạy và bắn, giữ ↑ để bắn chéo lên hoặc V để bắn thẳng lên |
+| ↓ | cúi người trên mặt đất, kể cả khi đang bắn. Trên không hoặc khi giữ C để khóa hướng, dùng ↓ + Z để bắn xuống. Thêm ← hoặc → để bắn chéo xuống. Dùng ↓ + Space để nhảy xuyên bục |
 | Space | nhảy (giữ lâu nhảy cao hơn) |
 | Shift | dash (1 lần trên không) |
 | Z / C / X / Tab | bắn / khóa hướng / chiêu / đổi vũ khí |
