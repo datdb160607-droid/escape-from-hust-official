@@ -1,7 +1,4 @@
-import java.awt.BasicStroke;
-import java.awt.Color;
 import java.awt.Graphics2D;
-import java.awt.Stroke;
 import java.util.function.Function;
 
 // The maths monsters of the run-and-gun sections
@@ -89,19 +86,12 @@ final class Enemies {
 
         void drawFlash(Graphics2D g, double cameraX) {
             if (!flashing()) return;
-            g.setColor(new Color(255, 255, 255, 150));
-            g.fillRect((int) (x - halfWidth - cameraX), (int) (y - halfHeight), (int) (halfWidth * 2), (int) (halfHeight * 2));
+            int w = (int) (halfWidth * 2), h = (int) (halfHeight * 2);
+            Art.draw(g, "enemy/flash-" + w + "x" + h, (int) (x - halfWidth - cameraX), (int) (y - halfHeight));
         }
 
         void eyes(Graphics2D g, int cx, int cy, int look) {
-            g.setColor(Color.WHITE);
-            g.fillRect(cx - 9, cy - 4, 8, 8);
-            g.fillRect(cx + 1, cy - 4, 8, 8);
-            g.setColor(new Color(OUTLINE));
-            g.fillRect(cx - 7 + look * 2, cy - 2, 4, 4);
-            g.fillRect(cx + 3 + look * 2, cy - 2, 4, 4);
-            g.fillRect(cx - 10, cy - 7, 8, 2);   // angry brows
-            g.fillRect(cx + 2, cy - 7, 8, 2);
+            Art.draw(g, "enemy/eyes-" + look, cx, cy);
         }
     }
 
@@ -130,17 +120,9 @@ final class Enemies {
         @Override
         void render(Graphics2D g, double cameraX, double clock) {
             int cx = (int) Math.round(x - cameraX), cy = (int) Math.round(y);
-            Stroke old = g.getStroke();
-            g.setStroke(new BasicStroke(14));
-            g.setColor(new Color(OUTLINE));
-            g.drawOval(cx - 17, cy - 20, 34, 40);
-            g.setStroke(new BasicStroke(9));
-            g.setColor(new Color(0xF2E6C4));
-            g.drawOval(cx - 17, cy - 20, 34, 40);
-            g.setStroke(old);
+            Art.draw(g, "enemy/zero", cx, cy);
             // A notch that turns as it rolls.
-            g.setColor(new Color(0xC9A24A));
-            g.fillRect(cx + (int) (Math.cos(spin) * 17) - 3, cy + (int) (Math.sin(spin) * 20) - 3, 6, 6);
+            Art.draw(g, "enemy/zero-notch", cx + (int) (Math.cos(spin) * 17) - 3, cy + (int) (Math.sin(spin) * 20) - 3);
             eyes(g, cx, cy - 2, dir);
             drawFlash(g, cameraX);
         }
@@ -169,13 +151,10 @@ final class Enemies {
 
         @Override
         void render(Graphics2D g, double cameraX, double clock) {
-            Graphics2D r = (Graphics2D) g.create();
-            double cx = x - cameraX;
-            r.rotate(age * 9, cx, y);
-            Glyphs.draw(r, Glyphs.PLUS, cx, y, 6, flashing() ? 0xFFFFFF : 0xE2402F, OUTLINE);
-            r.setColor(new Color(0xFFD27A));
-            r.fillRect((int) cx - 3, (int) y - 3, 6, 6);
-            r.dispose();
+            // Spinning: enough pictures per turn that its tips move at most a unit between them.
+            int steps = Art.turnSteps(24), frame = Art.turnStep(age * 9, steps);
+            boolean flash = flashing();
+            Art.drawTurned(g, "enemy/plus-shuriken" + (flash ? "-flash" : ""), steps, frame, x - cameraX, y);
         }
     }
 
@@ -210,16 +189,8 @@ final class Enemies {
         void render(Graphics2D g, double cameraX, double clock) {
             int cx = (int) Math.round(x - cameraX), top = (int) Math.round(y - halfHeight);
             int step = (int) (age * 8) % 2;
-            g.setColor(new Color(OUTLINE));
-            g.fillRect(cx - 12, top + 66, 6, 10 - step * 4);
-            g.fillRect(cx + 6, top + 66, 6, 6 + step * 4);
-            g.fillRect(cx - 22, top - 2, 44, 70);
-            g.setColor(new Color(flashing() ? 0xFFFFFF : 0x9FD0F0));
-            g.fillRect(cx - 20, top, 40, 66);
-            Fonts.outlined(g, "1", Fonts.f24, cx, top + 14, 0xFFFFFF, OUTLINE);
-            g.setColor(new Color(OUTLINE));
-            g.fillRect(cx - 14, top + 30, 28, 4);
-            Fonts.outlined(g, "2", Fonts.f24, cx, top + 50, 0xFFFFFF, OUTLINE);
+            boolean flash = flashing();
+            Art.draw(g, "enemy/fraction-" + step + (flash ? "-flash" : ""), cx, top);
         }
     }
 
@@ -254,7 +225,9 @@ final class Enemies {
         @Override
         void render(Graphics2D g, double cameraX, double clock) {
             int cx = (int) Math.round(x - cameraX);
-            Fonts.outlined(g, digit, Fonts.f36, cx, y - 4, flashing() ? 0xFFFFFF : 0x9FD0F0, OUTLINE);
+            int cy = (int) Math.round(y - 4);
+            boolean flash = flashing();
+            Art.draw(g, "enemy/half-" + digit + (flash ? "-flash" : ""), cx, cy);
         }
     }
 
@@ -301,13 +274,8 @@ final class Enemies {
             int squash = grounded && timer < 0.25 ? 4 : 0;
             int body = parryable ? 0xFF5FA8 : 0x46A85A;
             int[][] strokes = {{-18, -18 + squash, 14, 20}, {14, -18 + squash, -18, 20}};
-            Stroke old = g.getStroke();
-            for (int pass = 0; pass < 2; pass++) {
-                g.setStroke(new BasicStroke(pass == 0 ? 16 : 10, BasicStroke.CAP_SQUARE, BasicStroke.JOIN_MITER));
-                g.setColor(new Color(pass == 0 ? OUTLINE : (flashing() ? 0xFFFFFF : body)));
-                for (int[] s : strokes) g.drawLine(cx + s[0], cy + s[1], cx + s[2], cy + s[3]);
-            }
-            g.setStroke(old);
+            boolean flash = flashing();
+            Art.draw(g, "enemy/x-hopper-" + (parryable ? "pink-" : "") + squash + (flash ? "-flash" : ""), cx, cy);
             eyes(g, cx - 1, cy - 2 + squash, (int) Math.signum(vx));
         }
     }
@@ -375,26 +343,13 @@ final class Enemies {
             if (windup > 0) {
                 // Telegraph: a dotted line along the coming shot, getting brighter.
                 boolean blink = (int) (windup * 12) % 2 == 0;
-                g.setColor(new Color(blink ? 0xFFE066 : 0xF08A24));
                 for (int d = 34; d < 420; d += 22) {
-                    g.fillRect((int) (cx + dirX * d) - 3, (int) (cy + dirY * d) - 3, 6, 6);
+                    Art.draw(g, "enemy/aim-dot-" + (blink ? "bright" : "dim"), (int) (cx + dirX * d) - 3, (int) (cy + dirY * d) - 3);
                 }
             }
-            g.setColor(new Color(0x3C4148));
-            g.fillRect(cx - 6, cy + 18, 12, 12);
-            g.fillRect(cx - 16, cy + 26, 32, 4);
             int bodyC = flashing() ? 0xFFFFFF : (windup > 0 && (int) (windup * 12) % 2 == 0 ? 0xFFE066 : 0x6F5BD6);
-            g.setColor(new Color(OUTLINE));
-            g.fillRect(cx - 26, cy - 6, 52, 12);
-            g.fillOval(cx - 9, cy - 27, 18, 18);
-            g.fillOval(cx - 9, cy + 9, 18, 18);
-            g.setColor(new Color(bodyC));
-            g.fillRect(cx - 24, cy - 4, 48, 8);
             int pulse = (int) (recoil * 3);
-            g.fillOval(cx - 7 + pulse, cy - 25, 14, 14);
-            g.fillOval(cx - 7 + pulse, cy + 11, 14, 14);
-            g.setColor(new Color(0xFFE066));
-            g.fillRect(cx - 4, cy - 2, 8, 4);    // glowing eye slit
+            Art.draw(g, String.format("enemy/divide-turret-%06x-%d", bodyC, pulse), cx, cy);
         }
     }
 
@@ -423,12 +378,7 @@ final class Enemies {
         @Override
         void render(Graphics2D g, double cameraX, double clock) {
             int cx = (int) Math.round(x - cameraX), cy = (int) Math.round(y);
-            g.setColor(new Color(OUTLINE));
-            g.fillOval(cx - 10, cy - 10, 20, 20);
-            g.setColor(new Color(parryable ? 0xFF5FA8 : 0x6F5BD6));
-            g.fillOval(cx - 8, cy - 8, 16, 16);
-            g.setColor(new Color(parryable ? 0xFFC6E0 : 0xB5A8F2));
-            g.fillRect(cx - 5, cy - 5, 4, 4);
+            Art.draw(g, "enemy/shot" + (parryable ? "-pink" : ""), cx, cy);
         }
     }
 

@@ -1,7 +1,4 @@
-import java.awt.BasicStroke;
-import java.awt.Color;
 import java.awt.Graphics2D;
-import java.awt.Stroke;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -207,25 +204,14 @@ final class CasioBoss extends Entity {
         int shake = phaseShift > 0 || dying >= 0 ? (int) (Math.sin(clock * 60) * 3) : 0;
         l += shake;
         r += shake;
-        g.setColor(new Color(INK));
-        g.fillRoundRect(l - 4, t - 4, r - l + 8, b - t + 8, 30, 30);
-        g.setColor(new Color(flashing() ? 0x6A7080 : BODY));
-        g.fillRoundRect(l, t, r - l, b - t, 26, 26);
-        g.setColor(new Color(BODY_LIGHT));
-        g.fillRoundRect(l + 6, t + 6, r - l - 12, 20, 10, 10);
-        // Brand and the solar strip.
-        Fonts.outlined(g, "CASIO fx-570", Fonts.f12, l + 70, t + 16, 0xC9CED8, INK);
-        g.setColor(new Color(0x3A2A1E));
-        g.fillRect(r - 96, t + 10, 80, 12);
-        for (int i = 0; i < 4; i++) { g.setColor(new Color(0x5A3A2A)); g.fillRect(r - 94 + i * 20, t + 12, 18, 8); }
-        // LCD: its face.
+        int w = r - l, h = b - t;
         int sx = l + 22, sy = t + 36, sw = r - l - 44, sh = 84;
-        g.setColor(new Color(INK));
-        g.fillRect(sx - 4, sy - 4, sw + 8, sh + 8);
+        // The case, its brand, the solar strip and the frame round the LCD.
+        boolean flash = flashing();
+        Art.draw(g, "boss/casio-body" + (flash ? "-flash" : ""), l, t);
+        // LCD: its face.
         boolean dead = dying > 0.3;
-        g.setColor(new Color(phase == 4 && !dead && (int) (clock * 6) % 5 == 0 ? LCD_DARK : LCD));
-        g.fillRect(sx, sy, sw, sh);
-        g.setColor(new Color(0x2A3324));
+        Art.fill(g, 0xFF000000 | (phase == 4 && !dead && (int) (clock * 6) % 5 == 0 ? LCD_DARK : LCD), sx, sy, sw, sh);
         String text = phaseShift > 0 && (int) (clock * 8) % 2 == 0 ? "" : screen;
         Fonts.outlined(g, text, Fonts.f24, sx + sw / 2.0, sy + 22, 0x1E2A18, LCD);
         // Eyes on the LCD.
@@ -236,11 +222,7 @@ final class CasioBoss extends Entity {
             Fonts.outlined(g, "x _ x", Fonts.f24, sx + sw / 2.0, ey, 0x1E2A18, LCD);
         } else {
             int look = (int) Math.signum(Math.sin(clock));
-            g.setColor(new Color(0x1E2A18));
-            g.fillRect(sx + sw / 2 - 40 + look * 4, ey - 8, 16, 16);
-            g.fillRect(sx + sw / 2 + 24 + look * 4, ey - 8, 16, 16);
-            g.fillRect(sx + sw / 2 - 46, ey - 18, 28, 4);
-            g.fillRect(sx + sw / 2 + 18, ey - 18, 28, 4);
+            Art.draw(g, "boss/casio-eyes-" + look, sx + sw / 2, ey);
         }
         // Keypad.
         String[] keys = {"SHIFT", "ALPHA", "MODE", "ON", "7", "8", "9", "DEL", "4", "5", "6", "×", "1", "2", "3", "+", "0", ".", "AC", "="};
@@ -249,11 +231,9 @@ final class CasioBoss extends Entity {
             int kx = kx0 + (i % 4) * (kw + 8), ky = ky0 + (i / 4) * (kh + 10);
             boolean down = pressed > 0 && (keys[i].equals("AC") ? screen.equals("AC") : i % 7 == (int) (clock * 10) % 7);
             int face = keys[i].equals("AC") ? 0xC94A3A : keys[i].equals("=") ? 0xFF5FA8 : i < 4 ? 0x5A6070 : 0x8A909C;
-            g.setColor(new Color(INK));
-            g.fillRoundRect(kx - 2, ky - 2 + (down ? 3 : 0), kw + 4, kh + 4, 8, 8);
-            g.setColor(new Color(face));
-            g.fillRoundRect(kx, ky + (down ? 3 : 0), kw, kh, 6, 6);
-            Fonts.outlined(g, keys[i], keys[i].length() > 2 ? Fonts.f12 : Fonts.f24, kx + kw / 2.0, ky + kh / 2.0 + (down ? 3 : 0), 0xFFFFFF, INK);
+            String key = keys[i];
+            int dy = down ? 3 : 0;
+            Art.draw(g, "boss/casio-key-" + Art.slug(key) + (down ? "-down" : ""), kx, ky);
         }
     }
 
@@ -286,15 +266,11 @@ final class CasioBoss extends Entity {
         @Override
         void render(Graphics2D g, double cameraX, double clock) {
             if (delay > 0) return;
-            Graphics2D b = (Graphics2D) g.create();
-            b.translate(x - cameraX, y);
-            b.rotate(Math.sin(spin) * 0.4);
-            b.setColor(new Color(INK));
-            b.fillRoundRect(-18, -16, 36, 32, 8, 8);
-            b.setColor(new Color(parryable ? 0xFF5FA8 : 0x8A909C));
-            b.fillRoundRect(-16, -14, 32, 28, 6, 6);
-            Fonts.outlined(b, label, Fonts.f24, 0, 0, 0xFFFFFF, INK);
-            b.dispose();
+            // Wobbling, in tilt steps small enough that its corners move at most a unit.
+            int steps = Art.turnSteps(24), tilt = (int) Math.round(Math.sin(spin) * 0.4 / (2 * Math.PI) * steps);
+            boolean pink = parryable;
+            int most = (int) Math.ceil(0.4 / (2 * Math.PI) * steps) + 1;
+            Art.drawTurned(g, "boss/casio-flying-key-" + Art.slug(label) + (pink ? "-pink" : ""), 2 * most + 1, tilt + most, x - cameraX, y);
         }
     }
 
@@ -319,10 +295,9 @@ final class CasioBoss extends Entity {
         void render(Graphics2D g, double cameraX, double clock) {
             if (delay > 0) return;
             int cx = (int) (x - cameraX), gy = (int) Level.GROUND_Y;
-            g.setColor(new Color(255, 120, 90, 200));
             for (int i = -26; i < 26; i += 4) {
                 int h = (int) (10 + 24 * Math.abs(Math.sin(clock * 30 + i)));
-                g.fillRect(cx + i, gy - h, 3, h);
+                Art.fill(g, 0xC8FF785A, cx + i, gy - h, 3, h);
             }
             Fonts.outlined(g, "AC", Fonts.f12, cx, gy - 44, 0xFFE0D0, INK);
         }
@@ -387,30 +362,24 @@ final class CasioBoss extends Entity {
         @Override
         void render(Graphics2D g, double cameraX, double clock) {
             boolean burning = t >= WARN;
-            Stroke old = g.getStroke();
             if (burning) {
-                g.setStroke(new BasicStroke((float) THICK + 6));
-                g.setColor(new Color(255, 80, 60, 120));
-                polyline(g, cameraX);
-                g.setStroke(new BasicStroke((float) THICK - 4));
-                g.setColor(new Color(255, 230, 210));
-                polyline(g, cameraX);
+                polyline(g, cameraX, 0x78FF503C, THICK + 6);
+                polyline(g, cameraX, 0xFFFFE6D2, THICK - 4);
             } else {
-                g.setColor(new Color(255, 120, 90, (int) (110 + 100 * Math.abs(Math.sin(clock * 10)))));
+                int alpha = (int) (110 + 100 * Math.abs(Math.sin(clock * 10))) / 10 * 10;
                 for (double wx = arenaLeft; wx < arenaLeft + Screen.WIDTH; wx += 10) {
                     double y = curve(wx);
-                    if (!Double.isNaN(y)) g.fillRect((int) (wx - cameraX) - 2, (int) y - 2, 4, 4);
+                    if (!Double.isNaN(y)) Art.fill(g, alpha << 24 | 0xFF785A, (int) (wx - cameraX) - 2, (int) y - 2, 4, 4);
                 }
                 Fonts.outlined(g, kind.label, Fonts.f24, arenaLeft - cameraX + 110, 120, 0xFFB09A, INK);
             }
-            g.setStroke(old);
         }
 
-        private void polyline(Graphics2D g, double cameraX) {
+        private void polyline(Graphics2D g, double cameraX, int argb, double thick) {
             double px = Double.NaN, py = Double.NaN;
             for (double wx = arenaLeft; wx < arenaLeft + Screen.WIDTH; wx += 6) {
                 double y = curve(wx);
-                if (!Double.isNaN(y) && !Double.isNaN(py)) g.drawLine((int) (px - cameraX), (int) py, (int) (wx - cameraX), (int) y);
+                if (!Double.isNaN(y) && !Double.isNaN(py)) Art.line(g, argb, (int) (px - cameraX), (int) py, (int) (wx - cameraX), (int) y, thick);
                 px = wx;
                 py = y;
             }
@@ -461,11 +430,7 @@ final class CasioBoss extends Entity {
             if (delay > 0) return;
             if (t > 4 && (int) (clock * 12) % 2 == 0) return;          // blinking out
             int cx = (int) (x - cameraX), top = (int) (y - 20);
-            g.setColor(new Color(INK));
-            g.fillRect(cx - 52, top - 2, 104, 44);
-            g.setColor(new Color(LCD));
-            g.fillRect(cx - 50, top, 100, 40);
-            Fonts.outlined(g, letter, Fonts.f36, cx, top + 20, 0x1E2A18, LCD);
+            Art.draw(g, "boss/casio-error-" + Art.slug(letter), cx, top);
         }
     }
 
@@ -491,16 +456,8 @@ final class CasioBoss extends Entity {
         void render(Graphics2D g, double cameraX, double clock) {
             int cx = (int) (x - cameraX), cy = (int) y;
             int step = (int) (age * 12) % 2;
-            g.setColor(new Color(INK));
-            g.fillRect(cx - 10, cy + 12, 4, 6 + step * 3);
-            g.fillRect(cx + 6, cy + 12, 4, 9 - step * 3);
-            g.fillRoundRect(cx - 18, cy - 16, 36, 30, 8, 8);
-            g.setColor(new Color(flashing() ? 0xFFFFFF : 0x8A909C));
-            g.fillRoundRect(cx - 16, cy - 14, 32, 26, 6, 6);
-            Fonts.outlined(g, label, Fonts.f24, cx, cy - 2, 0xFFFFFF, INK);
-            g.setColor(Color.WHITE);
-            g.fillRect(cx - 10, cy - 24, 6, 6);
-            g.fillRect(cx + 4, cy - 24, 6, 6);
+            boolean flash = flashing();
+            Art.draw(g, "boss/casio-key-bug-" + Art.slug(label) + "-" + step + (flash ? "-flash" : ""), cx, cy);
         }
     }
 }

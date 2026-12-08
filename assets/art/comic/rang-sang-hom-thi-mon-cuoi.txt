@@ -1,0 +1,6 @@
+comic/rang-sang-hom-thi-mon-cuoi/page1-panel1-caption 0 177 560 28 2 2
+comic/rang-sang-hom-thi-mon-cuoi/page1-panel2-bubble1 0 0 330 149 -5 -17
+comic/rang-sang-hom-thi-mon-cuoi/page2-panel1-caption 0 149 560 28 2 2
+comic/rang-sang-hom-thi-mon-cuoi/page2-panel2-bubble1 330 0 304 149 -18 -17
+comic/rang-sang-hom-thi-mon-cuoi/page3-panel1-bubble1 634 0 362 126 -44 -30
+comic/rang-sang-hom-thi-mon-cuoi/page3-panel2-caption 560 177 450 28 2 2

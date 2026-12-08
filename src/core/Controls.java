@@ -71,10 +71,6 @@ final class Controls {
         return pressed(Action.JUMP) || pressed(Action.CONFIRM) || pressedKey(KeyEvent.VK_SPACE);
     }
 
-    boolean back() {
-        return pressed(Action.PAUSE) || pressed(Action.BACK) || pressed(Action.SHOOT);
-    }
-
     int anyPressedKey() {
         return pressedThisTick.isEmpty() ? -1 : pressedThisTick.iterator().next();
     }

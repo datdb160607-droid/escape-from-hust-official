@@ -1,9 +1,6 @@
 import java.awt.AlphaComposite;
-import java.awt.BasicStroke;
-import java.awt.Color;
 import java.awt.Composite;
 import java.awt.Graphics2D;
-import java.awt.Stroke;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -308,217 +305,80 @@ final class BossTV extends Entity {
         drawAntennas(g, ox);
         g.setComposite(old);
         if (flashing() && hidden == 0) {
-            g.setColor(new Color(255, 255, 255, 120));
-            g.fillRect((int) (screenL + ox), (int) screenT, (int) (screenR - screenL), (int) (screenB - screenT));
+            Art.fill(g, 0x78FFFFFF, (int) (screenL + ox), (int) screenT, (int) (screenR - screenL), (int) (screenB - screenT));
         }
+    }
+
+    // One part of the set, its top-left at (x, y).
+    private static void part(Graphics2D g, String name, int x, int y) {
+        Art.draw(g, "boss/tv/" + name, x, y);
     }
 
     private void drawCase(Graphics2D g, int ox) {
-        int l = (int) (x - 70 + ox), t = (int) tvBottom, w = 140, h = (int) (Level.GROUND_Y - tvBottom);
-        g.setColor(new Color(INK));
-        g.fillRect(l - 3, t, w + 6, h);
-        g.setColor(new Color(CASE));
-        g.fillRect(l, t, w, h);
-        g.setColor(new Color(CASE_DARK));
-        g.fillRect(l + w - 10, t, 10, h);
-        for (int i = 0; i < 2; i++) {
-            g.setColor(new Color(0x8C8676));
-            g.fillRect(l + 14, t + 16 + i * 18, 90, 10);
-            g.setColor(new Color(0x3C3A34));
-            g.fillRect(l + 18, t + 20 + i * 18, 60, 2);
-        }
-        g.setColor(new Color((int) (time * 2) % 2 == 0 ? 0x5CFF7A : 0x2E9C48));
-        g.fillRect(l + 18, t + h - 26, 8, 6);
-        g.setColor(new Color(0x8C8676));
-        for (int y = t + 60; y < t + h - 32; y += 6) g.fillRect(l + 40, y, 70, 2);
+        int l = (int) (x - 70 + ox), t = (int) tvBottom;
+        boolean led = (int) (time * 2) % 2 == 0;
+        part(g, "case" + (led ? "-led" : ""), l - 3, t);
     }
 
     private void drawCabinet(Graphics2D g, int ox) {
-        int l = (int) (tvLeft + ox), t = (int) tvTop, w = (int) (tvRight - tvLeft), h = (int) (tvBottom - tvTop);
-        g.setColor(new Color(INK));
-        g.fillRect(l - 4, t - 4, w + 8, h + 8);
-        g.setColor(new Color(WOOD));
-        g.fillRect(l, t, w, h);
-        g.setColor(new Color(WOOD_LIGHT));
-        g.fillRect(l, t, w, 6);
-        g.fillRect(l, t, 6, h);
-        g.setColor(new Color(WOOD_DARK));
-        g.fillRect(l, t + h - 8, w, 8);
-        g.fillRect(l + w - 8, t, 8, h);
-        for (int y = t + 14; y < t + h - 10; y += 18) {           // wood grain
-            g.fillRect(l + 230, y, 50, 2);
-        }
-        // Screen bezel.
-        g.setColor(new Color(0x2A2D33));
-        g.fillRoundRect((int) (screenL + ox) - 8, (int) screenT - 8, (int) (screenR - screenL) + 16, (int) (screenB - screenT) + 16, 24, 24);
-        // Control panel: two knobs and a speaker grille.
+        int l = (int) (tvLeft + ox), t = (int) tvTop;
         int px = (int) (screenR + ox) + 22;
+        part(g, "cabinet", l - 4, t - 4);
+        // The knobs' marks turn.
         for (int i = 0; i < 2; i++) {
             int ky = t + 40 + i * 52;
-            g.setColor(new Color(INK));
-            g.fillOval(px - 2, ky - 2, 40, 40);
-            g.setColor(new Color(0xC9C4B6));
-            g.fillOval(px, ky, 36, 36);
             double a = time * (i == 0 ? 1.3 : -0.8) + phase;
-            g.setColor(new Color(INK));
-            g.fillRect(px + 17 + (int) (Math.cos(a) * 11), ky + 17 + (int) (Math.sin(a) * 11), 4, 4);
+            Art.fill(g, 0xFF000000 | INK, px + 17 + (int) (Math.cos(a) * 11), ky + 17 + (int) (Math.sin(a) * 11), 4, 4);
         }
-        g.setColor(new Color(WOOD_DARK));
-        for (int y = t + 150; y < t + h - 16; y += 7) g.fillRect(px, y, 40, 3);
-        // Brand plate.
-        g.setColor(new Color(0xD9B24A));
-        g.fillRect(l + 80, t + h - 22, 70, 10);
-        g.setColor(new Color(WOOD_DARK));
-        g.fillRect(l + 86, t + h - 19, 58, 4);
     }
 
     private void drawScreen(Graphics2D g, int ox) {
-        int l = (int) (screenL + ox), t = (int) screenT, w = (int) (screenR - screenL), h = (int) (screenB - screenT);
-        int cx = l + w / 2, cy = t + h / 2;
+        int l = (int) (screenL + ox), t = (int) screenT;
         if (hidden > 0) {
-            g.setColor(new Color(0x0B0D10));
-            g.fillRect(l, t, w, h);
-            Fonts.outlined(g, "404", Fonts.f36, cx, cy - 10, 0xFFFFFF, INK);
+            part(g, "screen-404", l, t);
             return;
         }
         int shownPhase = dying >= 0 ? 0 : phase;
         switch (shownPhase) {
             case 1 -> {
-                g.setColor(new Color(0x0E2A1E));
-                g.fillRect(l, t, w, h);
-                scanlines(g, l, t, w, h, 0x0A2017);
-                int c = 0x5CFF7A;
-                g.setColor(new Color(c));
-                // Angry eyes and a code mouth.
-                g.fillRect(cx - 52, cy - 34, 28, 18);
-                g.fillRect(cx + 24, cy - 34, 28, 18);
-                g.setColor(new Color(0x0E2A1E));
-                g.fillRect(cx - 52, cy - 34, 28, 6);
-                g.fillRect(cx + 24, cy - 34, 28, 6);
-                g.setColor(new Color(c));
-                if (mouthOpen > 0.1) {
-                    g.fillRect(cx - 30, cy + 12, 60, 26);
-                    g.setColor(new Color(0x0E2A1E));
-                    g.fillRect(cx - 24, cy + 18, 48, 14);
-                } else {
-                    Fonts.outlined(g, (int) (time * 2) % 2 == 0 ? ">_" : "> ", Fonts.f24, cx, cy + 22, c, 0x0E2A1E);
-                }
+                int offset = (int) (time * 40) % 6;
+                boolean open = mouthOpen > 0.1;
+                String cursor = (int) (time * 2) % 2 == 0 ? ">_" : "> ";
+                part(g, "screen1-" + offset + (open ? "-open" : cursor.equals(">_") ? "-cursor" : ""), l, t);
             }
             case 2 -> {
-                g.setColor(new Color(0x2A2A30));
-                g.fillRect(l, t, w, h);
-                Random noise = new Random((long) (time * 20));
-                for (int i = 0; i < 260; i++) {
-                    int v = 60 + noise.nextInt(160);
-                    g.setColor(new Color(v, v, v));
-                    g.fillRect(l + noise.nextInt(w - 4), t + noise.nextInt(h - 4), 4, 4);
-                }
-                int jitter = noise.nextInt(7) - 3;
-                g.setColor(new Color(0xFF4A4A));
-                g.fillRect(cx - 54 + jitter, cy - 30, 26, 26);
-                g.fillRect(cx + 26 - jitter, cy - 24, 20, 20);
-                g.fillRect(cx - 34, cy + 22, 68, 8);
-                Fonts.outlined(g, "ERROR", Fonts.f24, cx, t + 14, 0xFF4A4A, INK);
+                // Static: sixteen pictures on a loop.
+                long seed = (long) (time * 20) % 16;
+                part(g, "screen2-" + seed, l, t);
             }
-            case 3 -> {
-                g.setColor(new Color(0x1F5FBF));
-                g.fillRect(l, t, w, h);
-                Graphics2D sad = (Graphics2D) g.create();
-                sad.translate(cx - 40, cy - 24);
-                sad.scale(2.4, 2.4);
-                Fonts.outlined(sad, ":(", Fonts.f36, 0, 0, 0xFFFFFF, 0x1F5FBF);
-                sad.dispose();
-                g.setColor(new Color(0xBFD4F2));
-                for (int i = 0; i < 3; i++) g.fillRect(l + 18, cy + 18 + i * 12, w - 36 - i * 40, 4);
-            }
+            case 3 -> part(g, "screen3", l, t);
             case 4 -> {
-                g.setColor(new Color(0x050505));
-                g.fillRect(l, t, w, h);
                 String text = formatCountdown > 0 ? "C:\\> " + (int) Math.ceil(formatCountdown / 1.13) : "FORMAT C:";
-                Fonts.outlined(g, text, Fonts.f24, cx, t + 26, 0xFF3B3B, INK);
-                g.setColor(new Color(0xFF3B3B));
-                g.fillRect(cx - 44, cy + 4, 24, 14);
-                g.fillRect(cx + 20, cy + 4, 24, 14);
+                part(g, "screen4-" + Art.slug(text), l, t);
             }
             default -> {
-                // Breaking down: static and a fading line.
-                g.setColor(new Color(0x111114));
-                g.fillRect(l, t, w, h);
-                Random noise = new Random((long) (time * 30));
-                for (int i = 0; i < 200; i++) {
-                    g.setColor(new Color(noise.nextInt(0xFFFFFF)));
-                    g.fillRect(l + noise.nextInt(w - 4), t + noise.nextInt(h - 4), 4, 4);
-                }
-                g.setColor(Color.WHITE);
-                g.fillRect(l, cy - 2, w, 4);
+                // Breaking down: static and a fading line, sixteen pictures on a loop.
+                long seed = (long) (time * 30) % 16;
+                part(g, "screen-dying-" + seed, l, t);
             }
         }
-        // Glass highlight.
-        g.setColor(new Color(255, 255, 255, 40));
-        g.fillRect(l + 8, t + 8, w / 3, 6);
-    }
-
-    private void scanlines(Graphics2D g, int l, int t, int w, int h, int rgb) {
-        g.setColor(new Color(rgb));
-        int offset = (int) (time * 40) % 6;
-        for (int y = t + offset; y < t + h; y += 6) g.fillRect(l, y, w, 2);
     }
 
     private void drawAntennas(Graphics2D g, int ox) {
         int bx = (int) (x - 40 + ox), by = (int) tvTop - 4;
-        double sway = Math.sin(time * 2) * 6;
-        int[][] tips = {{bx - 90 + (int) sway, by - 96}, {bx + 70 - (int) sway, by - 104}};
-        Stroke old = g.getStroke();
-        g.setColor(new Color(INK));
-        g.fillOval(bx - 16, by - 14, 32, 20);
-        g.setColor(new Color(0x5C636C));
-        g.fillOval(bx - 13, by - 11, 26, 14);
-        for (int[] tip : tips) {
-            g.setStroke(new BasicStroke(6));
-            g.setColor(new Color(INK));
-            g.drawLine(bx, by - 6, tip[0], tip[1]);
-            g.setStroke(new BasicStroke(3));
-            g.setColor(new Color(0xC9CED6));
-            g.drawLine(bx, by - 6, tip[0], tip[1]);
-            g.setColor(new Color(INK));
-            g.fillOval(tip[0] - 7, tip[1] - 7, 14, 14);
-            g.setColor(new Color(0xE0E4EA));
-            g.fillOval(tip[0] - 5, tip[1] - 5, 10, 10);
-        }
-        g.setStroke(old);
+        int sway = (int) (Math.sin(time * 2) * 6);
+        part(g, "antennas-" + sway, bx - 110, by - 120);
     }
 
     private void drawCables(Graphics2D g, int ox) {
-        Stroke old = g.getStroke();
-        double sway = Math.sin(time * 1.7) * 14;
-        double[][] arms = {
-            {tvLeft + 4, tvTop + 120, tvLeft - 70 + sway, tvTop + 60, tvLeft - 90 + sway, Level.GROUND_Y - 30},
-            {tvRight - 4, tvTop + 140, tvRight + 40, tvTop + 220, tvRight - 6, Level.GROUND_Y - 12},
-        };
-        for (double[] a : arms) {
-            int px = (int) (a[4] + ox), py = (int) a[5];
-            for (int pass = 0; pass < 2; pass++) {
-                g.setStroke(new BasicStroke(pass == 0 ? 14 : 8, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                g.setColor(new Color(pass == 0 ? INK : 0x3C4148));
-                java.awt.geom.QuadCurve2D curve = new java.awt.geom.QuadCurve2D.Double(
-                    a[0] + ox, a[1], a[2] + ox, a[3], px, py);
-                g.draw(curve);
-            }
-            g.setStroke(old);
-            g.setColor(new Color(INK));
-            g.fillRect(px - 14, py - 12, 28, 24);
-            g.setColor(new Color(0x9AA2AA));
-            g.fillRect(px - 11, py - 9, 22, 18);
-            g.setColor(new Color(0xD9B24A));
-            g.fillRect(px - 8, py + 12, 4, 10);
-            g.fillRect(px + 4, py + 12, 4, 10);
-        }
-        g.setStroke(old);
+        // The left cable sways on the clock (one swing every 222 ticks); the right one hangs still.
+        int left = (int) (tvLeft - 90 - 14) - 20 + ox, top = (int) (tvTop + 60) - 10;
+        Art.draw(g, Art.loop("boss/tv/cable-left", time), left, top);
+        int rl = (int) (tvRight - 6) - 20 + ox, rt = (int) (tvTop + 140) - 10;
+        part(g, "cable-right", rl, rt);
     }
 
-    boolean started() { return started; }
     int phase() { return phase; }
-    boolean dying() { return dying >= 0; }
 
     // =================================================================================
     // Attack entities
@@ -554,10 +414,9 @@ final class BossTV extends Entity {
             int l = (int) Math.round(x - halfWidth - cameraX), t = (int) Math.round(y - halfHeight);
             boolean typing = typed < TYPING;
             String shown = typing ? text.substring(0, Math.max(1, (int) (text.length() * typed / TYPING))) + "_" : text;
-            g.setColor(new Color(INK));
-            g.fillRect(l - 2, t - 2, (int) (halfWidth * 2) + 4, (int) (halfHeight * 2) + 4);
-            g.setColor(new Color(parryable ? 0xFF5FA8 : (typing ? 0x0A1A12 : 0x0E2A1E)));
-            g.fillRect(l, t, (int) (halfWidth * 2), (int) (halfHeight * 2));
+            int w = (int) (halfWidth * 2), h = (int) (halfHeight * 2);
+            int c = parryable ? 0xFF5FA8 : (typing ? 0x0A1A12 : 0x0E2A1E);
+            Art.draw(g, String.format("boss/tv/code-line-%dx%d-%06x", w, h, c), l, t);
             Fonts.outlined(g, shown, Fonts.f24, x - cameraX, y - 3, parryable ? 0xFFFFFF : 0x5CFF7A, INK);
         }
     }
@@ -660,25 +519,15 @@ final class BossTV extends Entity {
                 double k = Math.min(1, t / (WARN + FALL));
                 int fullW = (int) halfWidth + 22, fullH = 16;
                 int groundY = (int) Level.GROUND_Y - 2;
-                Stroke old = g.getStroke();
-                g.setColor(new Color(230, 30, 45, 70));
-                g.fillOval(lx - fullW, groundY - fullH / 2, fullW * 2, fullH);
-                g.setStroke(new BasicStroke(1.5f));
-                g.setColor(new Color(230, 30, 45, 160));
-                g.drawOval(lx - fullW, groundY - fullH / 2, fullW * 2, fullH);
+                Art.draw(g, "boss/tv/bracket-zone-" + fullW, lx, groundY);
                 int w = (int) Math.round(6 + (fullW - 6) * k), h = (int) Math.round(3 + (fullH - 3) * k);
                 boolean blink = t > WARN * 0.6 && (int) (t * 14) % 2 == 0;
-                g.setStroke(new BasicStroke(3f));
-                g.setColor(blink ? new Color(255, 235, 235) : new Color(230, 30, 45));
-                g.drawOval(lx - w, groundY - h / 2, w * 2, h);
-                g.setStroke(old);
+                Art.draw(g, "boss/tv/bracket-ring-" + w + "x" + h + (blink ? "-blink" : ""), lx, groundY);
             }
             if (y > -230) {
-                Graphics2D b = (Graphics2D) g.create();
-                b.translate(cx, y + (easy ? 18 : 6));
-                b.scale(4.2, easy ? 6.4 * EASY_HALF_HEIGHT / 118 : 7.6);
-                Fonts.outlined(b, side < 0 ? "{" : "}", Fonts.f36, 0, -2, closing() && (int) (clock * 6) % 2 == 0 ? 0xA8FFB8 : 0x5CFF7A, INK);
-                b.dispose();
+                int c = closing() && (int) (clock * 6) % 2 == 0 ? 0xA8FFB8 : 0x5CFF7A;
+                double sy = easy ? 6.4 * EASY_HALF_HEIGHT / 118 : 7.6;
+                Art.draw(g, String.format("boss/tv/bracket-%s%s-%06x", side < 0 ? "left" : "right", easy ? "-easy" : "", c), cx, y + (easy ? 18 : 6));
             }
         }
     }
@@ -710,19 +559,8 @@ final class BossTV extends Entity {
             if (delay > 0) return;
             int cx = (int) Math.round(x - cameraX), cy = (int) Math.round(y);
             int step = (int) (age * 12) % 2;
-            g.setColor(new Color(INK));
-            for (int i = -1; i <= 1; i++) {
-                g.fillRect(cx + i * 12 - 2, cy + 6 + (i + step) % 2 * 3, 4, 10);
-            }
-            g.fillOval(cx - 24, cy - 16, 48, 30);
-            g.setColor(new Color(flashing() ? 0xFFFFFF : 0x3E9C5A));
-            g.fillOval(cx - 21, cy - 13, 42, 24);
-            g.setColor(new Color(INK));
-            g.fillRect(cx - 1, cy - 13, 2, 24);
-            g.fillOval(cx - 30, cy - 10, 14, 14);
-            g.setColor(new Color(0xFF3B3B));
-            g.fillRect(cx - 27, cy - 6, 4, 4);
-            Fonts.outlined(g, "BUG", Fonts.f12, cx + 6, cy - 2, 0xFFFFFF, INK);
+            boolean flash = flashing();
+            Art.draw(g, "boss/tv/bug-" + step + (flash ? "-flash" : ""), cx, cy);
         }
     }
 
@@ -777,30 +615,14 @@ final class BossTV extends Entity {
         void render(Graphics2D g, double cameraX, double clock) {
             if (delay > 0) {
                 int cx = (int) Math.round(x - cameraX);
-                g.setColor(new Color(255, 80, 80, 140));
-                g.fillRect(cx - 4, 6, 8, 26);
-                g.fillRect(cx - 4, 38, 8, 8);
+                Art.draw(g, "boss/tv/error-warning", cx - 4, 6);
                 return;
             }
             boolean fading = landed && life < 0.8 && (int) (life * 10) % 2 == 0;
             if (fading) return;
             int l = (int) Math.round(x - halfWidth - cameraX), t = (int) Math.round(y - halfHeight);
             int w = (int) (halfWidth * 2), h = (int) (halfHeight * 2);
-            g.setColor(new Color(INK));
-            g.fillRect(l - 2, t - 2, w + 4, h + 4);
-            g.setColor(new Color(0xE6E6E6));
-            g.fillRect(l, t, w, h);
-            g.setColor(new Color(0x2F6DB5));
-            g.fillRect(l, t, w, 16);
-            Fonts.outlined(g, "Lỗi!", Fonts.f12, l + 26, t + 7, 0xFFFFFF, 0x2F6DB5);
-            g.setColor(new Color(0xD9413A));
-            g.fillOval(l + 12, t + 26, 26, 26);
-            Fonts.outlined(g, "X", Fonts.f24, l + 25, t + 37, 0xFFFFFF, 0xD9413A);
-            g.setColor(new Color(0x8C8C8C));
-            g.fillRect(l + 48, t + 28, w - 60, 4);
-            g.fillRect(l + 48, t + 38, w - 80, 4);
-            g.setColor(new Color(0xC8C8C8));
-            g.fillRect(l + w - 52, t + h - 18, 40, 12);
+            Art.draw(g, "boss/tv/error-window", l, t);
         }
     }
 
@@ -829,11 +651,7 @@ final class BossTV extends Entity {
         @Override
         void render(Graphics2D g, double cameraX, double clock) {
             int cx = (int) Math.round(x - cameraX), cy = (int) Math.round(y);
-            g.setColor(new Color(INK));
-            g.fillRect(cx - 11, cy - 9, 22, 18);
-            g.setColor(new Color(0xFF5FA8));
-            g.fillRect(cx - 9, cy - 7, 18, 14);
-            Fonts.outlined(g, "×", Fonts.f12, cx, cy - 1, 0xFFFFFF, 0xFF5FA8);
+            Art.draw(g, "boss/tv/close-button", cx, cy);
         }
     }
 
@@ -883,10 +701,9 @@ final class BossTV extends Entity {
         @Override
         void render(Graphics2D g, double cameraX, double clock) {
             int px = (int) Math.round(x - cameraX), py = (int) Math.round(y);
-            g.setColor(new Color(parryable ? 0xFF5FA8 : 0x0E2A1E));
-            g.fillRect(px - 13, py - 15, 26, 30);
-            Fonts.outlined(g, index % 2 == 0 ? "0" : "1", Fonts.f24, px, py - 2,
-                parryable ? 0xFFFFFF : 0x5CFF7A, INK);
+            String bit = index % 2 == 0 ? "0" : "1";
+            boolean pink = parryable;
+            Art.draw(g, "boss/tv/loop-bit-" + bit + (pink ? "-pink" : ""), px, py);
         }
     }
 
@@ -923,19 +740,15 @@ final class BossTV extends Entity {
             int cx = (int) Math.round(x - cameraX);
             if (t < WARN) {
                 boolean blink = (int) (t * 12) % 2 == 0;
-                g.setColor(new Color(blink ? 0xFF8A3A : 0xFFE066));
                 int w = (int) halfWidth;
-                g.fillRect(cx - w, (int) Level.GROUND_Y - 6, w * 2, 6);
+                Art.fill(g, blink ? 0xFFFF8A3A : 0xFFFFE066, cx - w, (int) Level.GROUND_Y - 6, w * 2, 6);
                 return;
             }
             int top = (int) Math.round(y - halfHeight), w = (int) halfWidth;
             for (int by = top; by < Level.GROUND_Y; by += 30) {
                 int h = (int) Math.min(28, Level.GROUND_Y - by);
-                g.setColor(new Color(INK));
-                g.fillRect(cx - w, by, w * 2, h);
-                g.setColor(new Color(0x6F5BD6));
-                g.fillRect(cx - w + 3, by + 2, w * 2 - 6, h - 4);
-                if (h > 14) Fonts.outlined(g, "f()", Fonts.f12, cx, by + 12, 0xFFFFFF, INK);
+                // One stack frame (the lowest may be cut off by the floor).
+                Art.draw(g, "boss/tv/stack-frame-" + w + "-" + h, cx - w, by);
             }
         }
     }
@@ -967,16 +780,14 @@ final class BossTV extends Entity {
             int half = (int) halfHeight;
             if (t < WARN) {
                 // Dotted lines along both edges of the coming beam.
-                g.setColor(new Color((int) (t * 14) % 2 == 0 ? 0x7FB2FF : 0xFFFFFF));
+                int c = (int) (t * 14) % 2 == 0 ? 0xFF7FB2FF : 0xFFFFFFFF;
                 for (int px = l; px < l + w; px += 16) {
-                    g.fillRect(px, cy - half, 10, 2);
-                    g.fillRect(px, cy + half - 2, 10, 2);
+                    Art.fill(g, c, px, cy - half, 10, 2);
+                    Art.fill(g, c, px, cy + half - 2, 10, 2);
                 }
             } else {
-                g.setColor(new Color(0x7FB2FF));
-                g.fillRect(l, cy - half, w, half * 2);
-                g.setColor(Color.WHITE);
-                g.fillRect(l, cy - Math.max(2, half / 3), w, Math.max(4, half * 2 / 3));
+                Art.fill(g, 0xFF7FB2FF, l, cy - half, w, half * 2);
+                Art.fill(g, 0xFFFFFFFF, l, cy - Math.max(2, half / 3), w, Math.max(4, half * 2 / 3));
             }
         }
     }
@@ -1027,13 +838,7 @@ final class BossTV extends Entity {
                 "##..#o#...", "#....#o#..", ".....##..."};
             boolean warn = lunge <= 0 && clickTimer < 0.4 && (int) (clickTimer * 16) % 2 == 0;
             int fill = flashing() ? 0xFFFFFF : (warn ? 0xFF5050 : 0xF4F4F4);
-            for (int r = 0; r < arrow.length; r++)
-                for (int c = 0; c < arrow[r].length(); c++) {
-                    char ch = arrow[r].charAt(c);
-                    if (ch == '.') continue;
-                    g.setColor(new Color(ch == '#' ? INK : fill));
-                    g.fillRect(px + c * 4, py + r * 4, 4, 4);
-                }
+            Art.draw(g, String.format("boss/tv/cursor-%06x", fill), px, py);
         }
     }
 
@@ -1066,22 +871,15 @@ final class BossTV extends Entity {
             if (delay > 0) return;
             int cy = (int) Math.round(y);
             if (t < WARN) {
-                g.setColor(new Color((int) (t * 16) % 2 == 0 ? 0xFFE066 : 0xFF5050));
-                for (int px = (int) (fromX - cameraX) - 20; px > (int) (toX - cameraX); px -= 26) g.fillRect(px, cy - 2, 12, 4);
+                int c = (int) (t * 16) % 2 == 0 ? 0xFFFFE066 : 0xFFFF5050;
+                for (int px = (int) (fromX - cameraX) - 20; px > (int) (toX - cameraX); px -= 26) Art.fill(g, c, px, cy - 2, 12, 4);
                 return;
             }
             int head = (int) Math.round(x - cameraX);
-            g.setColor(new Color(INK));
-            g.fillRect(head, cy - 6, (int) (fromX - x), 12);
-            g.setColor(new Color(0x3C4148));
-            g.fillRect(head, cy - 3, (int) (fromX - x), 6);
-            g.setColor(new Color(INK));
-            g.fillRect(head - 30, cy - 16, 34, 32);
-            g.setColor(new Color(0x9AA2AA));
-            g.fillRect(head - 27, cy - 13, 28, 26);
-            g.setColor(new Color(0xD9B24A));
-            g.fillRect(head - 42, cy - 9, 14, 5);
-            g.fillRect(head - 42, cy + 4, 14, 5);
+            // The cable back to the set, then the plug.
+            Art.fill(g, 0xFF000000 | INK, head, cy - 6, (int) (fromX - x), 12);
+            Art.fill(g, 0xFF3C4148, head, cy - 3, (int) (fromX - x), 6);
+            Art.draw(g, "boss/tv/plug", head, cy);
         }
     }
 
@@ -1105,20 +903,18 @@ final class BossTV extends Entity {
         void render(Graphics2D g, double cameraX, double clock) {
             int l = (int) Math.round(x - halfWidth - cameraX), w = (int) (halfWidth * 2), floor = (int) Level.GROUND_Y;
             if (t < WARN) {
-                g.setColor(new Color((int) (t * 10) % 2 == 0 ? 0xFF3B3B : 0x8C1A1A));
+                boolean bright = (int) (t * 10) % 2 == 0;
                 for (int i = 0; i < 6; i++) {
                     int cx = l + 10 + i * (w - 20) / 5;
-                    g.fillRect(cx, floor, 4, 10);
-                    g.fillRect(cx + 4, floor + 8, 10, 4);
+                    Art.draw(g, "boss/tv/crack" + (bright ? "-bright" : ""), cx, floor);
                 }
                 return;
             }
-            g.setColor(new Color(0x14161C));
-            g.fillRect(l, floor, w, 16);
+            Art.fill(g, 0xFF14161C, l, floor, w, 16);
             Random r = new Random((long) (t * 25) + l);
             for (int i = 0; i < 18; i++) {
-                g.setColor(new Color(r.nextBoolean() ? 0xFF3B3B : 0xFFE066));
-                g.fillRect(l + r.nextInt(w), floor - r.nextInt(30), 4, 4);
+                int c = r.nextBoolean() ? 0xFFFF3B3B : 0xFFFFE066;
+                Art.fill(g, c, l + r.nextInt(w), floor - r.nextInt(30), 4, 4);
             }
             Fonts.outlined(g, "SEGFAULT", Fonts.f12, x - cameraX, floor - 36, 0xFF3B3B, INK);
         }

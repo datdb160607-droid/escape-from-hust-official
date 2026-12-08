@@ -1,4 +1,3 @@
-import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.geom.AffineTransform;
@@ -83,8 +82,7 @@ final class GraduationScreen implements Screen {
     }
 
     private void titleCard(Graphics2D g) {
-        g.setColor(new Color(0x0E0C12));
-        g.fillRect(0, 0, Screen.WIDTH, Screen.HEIGHT);
+        Art.fill(g, 0xFF0E0C12, 0, 0, Screen.WIDTH, Screen.HEIGHT);
         double pop = Math.min(1, clock / 0.3);
         Graphics2D b = (Graphics2D) g.create();
         b.translate(Screen.WIDTH / 2.0, Screen.HEIGHT / 2.0);
@@ -97,8 +95,7 @@ final class GraduationScreen implements Screen {
     private void endCard(Graphics2D g, double a) {
         java.awt.Composite old = g.getComposite();
         g.setComposite(java.awt.AlphaComposite.SrcOver.derive((float) (0.78 * a)));
-        g.setColor(Color.BLACK);
-        g.fillRect(0, Screen.HEIGHT - 170, Screen.WIDTH, 170);
+        Art.fill(g, 0xFF000000, 0, Screen.HEIGHT - 170, Screen.WIDTH, 170);
         g.setComposite(java.awt.AlphaComposite.SrcOver.derive((float) a));
         Ui.big(g, "ESCAPED FROM HUST", Screen.WIDTH / 2.0, Screen.HEIGHT - 128, 1.3, Ui.GOLD);
         String line = average > 0 ? "Tốt nghiệp loại " + degree + "  (điểm trung bình " + ResultsScreen.format(average).split(" ")[0] + ")"
@@ -110,32 +107,11 @@ final class GraduationScreen implements Screen {
         g.setComposite(old);
     }
 
+    // The scene in layers: the hall and stage are one picture; each graduate and cap is a small picture
+    // (one per pose) put where the code says; the confetti are dots of colour.
     private void paintScene(CampusArt.P p, double t) {
-        // Morning sky and the C2 hall behind the stage.
-        for (int y = 0; y < H; y++) p.hline(0, y, W, CampusArt.lerp(0x7FC4F0, 0xD8F0FF, Math.min(1, y / 180.0)));
-        p.blob(W - 70, 40, 20, 20, 0xFFF2B0);
-        p.rect(30, 60, W - 60, 140, 0xE8D8C0);
-        p.rect(30, 60, W - 60, 6, 0xC9B8A0);
-        for (int row = 0; row < 3; row++)
-            for (int x = 44; x < W - 50; x += 22) p.rect(x, 78 + row * 38, 14, 22, 0x6E8AA8);
-        // Banner.
-        int bx = 70, by = 20, bw = W - 140, bh = 44;
-        p.rect(bx - 3, by - 3, bw + 6, bh + 6, 0xC9A23A);
-        p.rect(bx, by, bw, bh, 0xB01020);
-        drawScaledText(p, "LỄ TỐT NGHIỆP", W / 2.0, by + 24, 2, CampusArt.HUST_YELLOW);
-        int tw = p.textWidth("ĐẠI HỌC BÁCH KHOA HÀ NỘI", font12);
-        p.text("ĐẠI HỌC BÁCH KHOA HÀ NỘI", W / 2 - tw / 2, by + 40, font12, 0xFFFFFF);
-        // Stage.
+        p.g.drawImage(Art.get("ending/graduation-stage"), 0, 0, null);
         int stage = 222;
-        p.rect(0, stage, W, 8, 0x8A5A34);
-        p.rect(0, stage, W, 2, 0xB98352);
-        p.rect(0, stage + 8, W, H - stage - 8, 0x5A3A24);
-        Random r = new Random(9);
-        int[] petals = {0xF2507A, 0xFFD24A, 0xFFFFFF, 0xF28A2A, 0xC45AE0};
-        for (int x = 10; x < W; x += 30) {
-            p.shadedBlob(x, stage + 2, 10, 6, CampusArt.LEAF_DARK, CampusArt.LEAF, CampusArt.LEAF_LIGHT);
-            for (int k = 0; k < 5; k++) p.blob(x - 7 + r.nextInt(15), stage - 4 + r.nextInt(8), 2, 2, petals[r.nextInt(petals.length)]);
-        }
         // The class in gowns; the hero in the middle.
         double toss = t - STAND;
         int mid = GRADS / 2;
@@ -146,33 +122,13 @@ final class GraduationScreen implements Screen {
                 ComicArt.heroSprite(p, app.assets, 1, 4 + (int) (clock * 6.5) % 4, x, stage, 1.35, 1);
                 cap(p, x, stage - 80 - bob, toss, i);
             } else {
-                classmate(p, x, stage, bob, i, toss > 0);
+                int cx = (int) x, top = (int) (stage - 44 - bob), k = i;
+                boolean cheering = toss > 0;
+                Art.draw(p.g, "ending/graduate-" + i + "-" + (stage - top) + (cheering ? "-cheering" : ""), cx, top);
                 cap(p, x, stage - 50 - bob, toss, i);
             }
         }
-        if (toss > 0) for (double[] c : confetti) p.rect((int) c[0], (int) c[1], 2, 2, (int) c[4]);
-    }
-
-    private static void classmate(CampusArt.P p, double x, int floor, double bob, int i, boolean cheering) {
-        int cx = (int) x, top = (int) (floor - 44 - bob);
-        p.rect(cx - 9, top + 10, 18, floor - top - 10, 0x1E1B24);
-        p.rect(cx - 2, top + 10, 4, 18, 0xF3C309);
-        int skin = i % 3 == 0 ? 0xE8B48A : i % 3 == 1 ? 0xF2C9A5 : 0xD9A67C;
-        int hair = i % 2 == 0 ? 0x24170F : 0x3A2620;
-        p.blob(cx, top + 2, 8, 7, hair);
-        p.blob(cx, top + 5, 6, 6, skin);
-        p.rect(cx - 6, top - 1, 12, 3, hair);
-        if (i % 3 == 1) { p.rect(cx - 8, top + 2, 3, 9, hair); p.rect(cx + 5, top + 2, 3, 9, hair); }
-        p.dot(cx - 3, top + 4, 0x1E1B24);
-        p.dot(cx + 2, top + 4, 0x1E1B24);
-        if (cheering) {
-            p.rect(cx - 12, top - 4, 3, 16, 0x1E1B24);
-            p.rect(cx + 9, top - 4, 3, 16, 0x1E1B24);
-            p.rect(cx - 2, top + 7, 4, 2, 0x8A2A2A);
-        } else {
-            p.rect(cx - 12, top + 12, 3, 16, 0x1E1B24);
-            p.rect(cx + 9, top + 12, 3, 16, 0x1E1B24);
-        }
+        if (toss > 0) for (double[] c : confetti) Art.fill(p.g, 0xFF000000 | (int) c[4], (int) c[0], (int) c[1], 2, 2);
     }
 
     private static void cap(CampusArt.P p, double x, double headTop, double toss, int i) {
@@ -187,15 +143,7 @@ final class GraduationScreen implements Screen {
             spin = u * (4 + i);
         }
         int w = (int) Math.round(8 * Math.abs(Math.cos(spin))) + 2;
-        p.rect((int) cx - 4, (int) cy + 1, 8, 4, 0x14161C);
-        p.rect((int) cx - w, (int) cy - 1, 2 * w, 2, 0x23252B);
-        p.dot((int) cx, (int) cy - 2, 0xF3C309);
-        p.vline((int) cx + w - 1, (int) cy, 6, 0xF3C309);
-    }
-
-    private void drawScaledText(CampusArt.P p, String text, double cx, double baseline, int scale, int rgb) {
-        Font big = font12.deriveFont(12f * scale);
-        int tw = p.textWidth(text, big);
-        p.text(text, (int) (cx - tw / 2.0), (int) baseline, big, rgb);
+        // One picture per width of the turning cap.
+        Art.draw(p.g, "ending/cap-" + w, (int) cx, (int) cy);
     }
 }

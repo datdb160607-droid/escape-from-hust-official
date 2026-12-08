@@ -16,7 +16,6 @@ import javax.swing.SwingUtilities;
 // Runs the fixed-step game loop and shows the current screen
 @SuppressWarnings("serial")      // a Swing panel that is never serialized
 final class GamePanel extends JPanel {
-    private static final long serialVersionUID = 1L;
     private static final int SNAPSHOT_SCALE = 2;
     private static final double STEP = 1.0 / 60.0;
     private static final long FRAME_NANOS = Math.round(1e9 * STEP);
@@ -116,22 +115,16 @@ final class GamePanel extends JPanel {
         return 1.0 / frameSeconds;
     }
 
-    double renderMillis() {
-        return renderMillis;
-    }
-
     private void draw(Graphics2D canvas) {
         canvas.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         canvas.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
-        canvas.setColor(Color.BLACK);
-        canvas.fillRect(0, 0, Screen.WIDTH, Screen.HEIGHT);
+        Art.fill(canvas, 0xFF000000, 0, 0, Screen.WIDTH, Screen.HEIGHT);
         if (screen != null) {
             screen.render(canvas);
         }
         if (paperFilter) drawPaperFilter(canvas);
         if (fade > 0) {
-            canvas.setColor(new Color(0, 0, 0, (int) Math.min(255, fade / FADE_SECONDS * 255)));
-            canvas.fillRect(0, 0, Screen.WIDTH, Screen.HEIGHT);
+            Art.fill(canvas, (int) Math.min(255, fade / FADE_SECONDS * 255) << 24, 0, 0, Screen.WIDTH, Screen.HEIGHT);
         }
         canvas.dispose();
     }
@@ -151,24 +144,14 @@ final class GamePanel extends JPanel {
     }
 
     private void drawPaperFilter(Graphics2D g) {
-        if (paperOverlay == null) {
-            paperOverlay = new BufferedImage(Screen.WIDTH, Screen.HEIGHT, BufferedImage.TYPE_INT_ARGB_PRE);
-            for (int y = 0; y < Screen.HEIGHT; y++)
-                for (int x = 0; x < Screen.WIDTH; x++) {
-                    double dx = (x - Screen.WIDTH / 2.0) / (Screen.WIDTH / 2.0), dy = (y - Screen.HEIGHT / 2.0) / (Screen.HEIGHT / 2.0);
-                    double v = Math.max(0, dx * dx * 0.6 + dy * dy * 0.8 - 0.45);
-                    int a = (int) Math.min(90, v * 120);
-                    int colour = 0x2A1E10, alpha = a;
-                    if (x % 24 == 0 || y % 24 == 0) {
-                        colour = 0x3C6EA8;
-                        alpha = Math.max(a, 11);
-                    }
-                    paperOverlay.setRGB(x, y, (alpha << 24) | colour);
-                }
-        }
+        if (paperOverlay == null) paperOverlay = paperFilterImage();
         g.drawImage(paperOverlay, 0, 0, null);
-        g.setColor(new Color(60, 40, 20, 40));
-        for (int i = 0; i < 70; i++) g.fillRect(grain.nextInt(Screen.WIDTH), grain.nextInt(Screen.HEIGHT), 2, 2);
+        for (int i = 0; i < 70; i++) Art.fill(g, 0x283C2814, grain.nextInt(Screen.WIDTH), grain.nextInt(Screen.HEIGHT), 2, 2);
+    }
+
+    // Old paper: a soft dark vignette and faint blue squares.
+    static BufferedImage paperFilterImage() {
+        return Art.get("ui/paper-filter");
     }
 
     BufferedImage snapshot() {

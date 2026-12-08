@@ -125,10 +125,6 @@ final class LevelScreen implements Screen, World {
             easy, takenBefore.size() + collected.size(), level.coins.size());
     }
 
-    boolean paused() {
-        return paused;
-    }
-
     @Override public Hero hero() { return hero; }
     @Override public List<Entity> entities() { return entities; }
     @Override public void addEntity(Entity entity) { spawned.add(entity); }
@@ -671,40 +667,31 @@ final class LevelScreen implements Screen, World {
             else continue;
             double sx = hx - cameraX;
             if (sx < -r || sx > Screen.WIDTH + r) continue;
-            java.awt.RadialGradientPaint glow = new java.awt.RadialGradientPaint((float) sx, (float) hy, (float) r,
-                new float[]{0f, 1f}, new Color[]{new Color(255, 226, 150, 90), new Color(255, 226, 150, 0)});
-            java.awt.Paint old = g.getPaint();
-            g.setPaint(glow);
-            g.fillOval((int) (sx - r), (int) (hy - r), (int) (2 * r), (int) (2 * r));
-            g.setPaint(old);
+            int d = (int) (2 * r);
+            Art.draw(g, "light/lamp-glow-" + (int) r, (int) (sx - r), (int) (hy - r));
         }
     }
 
     private void drawRain(Graphics2D g) {
-        g.setColor(new Color(170, 195, 235, 110));
         for (int i = 0; i < 150; i++) {
             double speed = 620 + (i * 37 % 200);
             double x0 = (i * 97.31 + clock * 140 - cameraX * 0.3) % (Screen.WIDTH + 80);
             if (x0 < 0) x0 += Screen.WIDTH + 80;
             double y0 = (i * 53.7 + clock * speed) % (Screen.HEIGHT + 40) - 20;
-            g.drawLine((int) x0 - 40, (int) y0, (int) x0 - 44, (int) y0 + 14);
+            Art.draw(g, "weather/raindrop", (int) x0 - 44, (int) y0);
         }
-        g.setColor(new Color(200, 220, 250, 150));
         for (int i = 0; i < 24; i++) {
             double life = (clock * 3 + i * 0.37) % 1;
             if (life > 0.25) continue;
             int x = (int) ((i * 151.3 + Math.floor(clock * 3 + i * 0.37) * 211) % Screen.WIDTH);
             int y = (int) Level.GROUND_Y + 2;
             int s = (int) (2 + life * 16);
-            g.fillRect(x - s, y - (int) (life * 8), 2, 2);
-            g.fillRect(x + s, y - (int) (life * 8), 2, 2);
+            Art.fill(g, 0x96C8DCFA, x - s, y - (int) (life * 8), 2, 2);
+            Art.fill(g, 0x96C8DCFA, x + s, y - (int) (life * 8), 2, 2);
         }
         if (lightning >= 0) {
             double a = lightning < 0.08 ? 0.75 : lightning < 0.16 ? 0.1 : lightning < 0.26 ? 0.55 : Math.max(0, 0.55 - (lightning - 0.26) * 0.6);
-            if (a > 0) {
-                g.setColor(new Color(235, 240, 255, (int) (a * 255 * 0.6)));
-                g.fillRect(0, 0, Screen.WIDTH, Screen.HEIGHT);
-            }
+            if (a > 0) Art.fill(g, ((int) (a * 255 * 0.6) / 8 * 8) << 24 | 0xEBF0FF, 0, 0, Screen.WIDTH, Screen.HEIGHT);
         }
     }
 
@@ -765,10 +752,8 @@ final class LevelScreen implements Screen, World {
             String key = Controls.key(Controls.Action.JUMP);
             g.setFont(hudBigFont);
             int half = Math.max(15, g.getFontMetrics().stringWidth(key) / 2 + 6);
-            g.setColor(new Color(0x14161C));
-            g.fillRect(cx - half, top - 1, half * 2, 30);
-            g.setColor(new Color(blink ? 0xFFFFFF : 0xFFB3D6));
-            g.fillRect(cx - half + 2, top + 1, half * 2 - 4, 26);
+            Art.fill(g, 0xFF14161C, cx - half, top - 1, half * 2, 30);
+            Art.fill(g, blink ? 0xFFFFFFFF : 0xFFFFB3D6, cx - half + 2, top + 1, half * 2 - 4, 26);
             g.setColor(new Color(0x8E1F55));
             drawCentered(g, key, cx, top + 23);
             g.setFont(hudFont);
@@ -787,18 +772,8 @@ final class LevelScreen implements Screen, World {
             if (x < -80 || x > Screen.WIDTH + 80) continue;
             boolean on = i < checkpointsReached;
             int bx = (int) Math.round(x) / 2 * 2, top = (int) Level.GROUND_Y - 96;
-            g.setColor(new Color(0x2F4A3C));
-            g.fillRect(bx - 30, top + 30, 4, 66);
-            g.fillRect(bx + 26, top + 30, 4, 66);
-            g.setColor(new Color(on ? 0x2E6B3C : 0x3A3F45));
-            g.fillRect(bx - 36, top, 72, 40);
-            g.setColor(new Color(on ? 0x4FB060 : 0x5C636C));
-            g.fillRect(bx - 32, top + 4, 64, 32);
-            g.setColor(new Color(0xF4F1E6));
-            drawCentered(g, "ĐIỂM", bx, top + 18);
-            drawCentered(g, "DANH " + (i + 1), bx, top + 32);
-            g.setColor(new Color(on ? 0x9CFF8A : 0xD9413A));
-            g.fillRect(bx - 4, top - 8, 8, 8);
+            int number = i + 1;
+            Art.draw(g, "sign/checkpoint-" + number + (on ? "-on" : ""), bx, top);
         }
     }
 
@@ -808,24 +783,14 @@ final class LevelScreen implements Screen, World {
             double x = sx(px);
             if (x < -90 || x > Screen.WIDTH + 90) continue;
             int bx = (int) Math.round(x) / 2 * 2, top = (int) Level.GROUND_Y - 104;
-            g.setColor(new Color(0x7A512F));
-            g.fillRect(bx - 38, top + 34, 5, 70);
-            g.fillRect(bx + 33, top + 34, 5, 70);
-            g.setColor(new Color(0x9E7A0A));
-            g.fillRect(bx - 50, top, 100, 44);
-            g.setColor(new Color(CampusArt.HUST_YELLOW));
-            g.fillRect(bx - 46, top + 4, 92, 36);
-            g.setColor(new Color(CampusArt.HUST_RED));
-            drawCentered(g, "ĐIỂM", bx, top + 19);
-            drawCentered(g, "TÍCH CỰC", bx, top + 34);
+            Art.draw(g, "sign/positive-point", bx, top);
             int sy = top - 14 + (int) Math.round(Math.sin(clock * 3) * 3);
             if (!claimedPoints.contains(px)) {
                 // Unclaimed: a bobbing heart says "touch me for +1".
                 heart(g, bx - 13, sy - 22, (int) (clock * 3) % 2 == 0 ? CampusArt.HUST_RED : 0xFF7A86);
             } else {
                 // Claimed: a little star.
-                g.fillRect(bx - 2, sy - 6, 4, 12);
-                g.fillRect(bx - 6, sy - 2, 12, 4);
+                Art.draw(g, "sign/positive-point-star", bx, sy);
             }
         }
     }
@@ -839,15 +804,9 @@ final class LevelScreen implements Screen, World {
             double y = coin.y() + Math.sin(clock * 3 + coin.x()) * 4;
             double spin = Math.abs(Math.cos(clock * 2.5 + coin.x() * 0.01));
             int rx = (int) Math.max(2, Math.round(12 * spin)) / 2 * 2, r = 12;
-            g.setColor(new Color(0x9E7A0A));
-            g.fillOval((int) x - rx - 2, (int) y - r - 2, rx * 2 + 4, r * 2 + 4);
-            g.setColor(new Color(CampusArt.HUST_YELLOW));
-            g.fillOval((int) x - rx, (int) y - r, rx * 2, r * 2);
-            if (spin > 0.45) {
-                g.setColor(new Color(CampusArt.HUST_RED));
-                g.fillRect((int) x - 2, (int) y - 7, 4, 14);
-                g.fillRect((int) x - 7, (int) y - 2, 14, 4);
-            }
+            boolean front = spin > 0.45;
+            // Spinning: one picture per width of the coin.
+            Art.draw(g, "coin-" + rx + (front ? "-front" : ""), (int) x, (int) y);
         }
     }
 
@@ -869,9 +828,7 @@ final class LevelScreen implements Screen, World {
             drawFrame(g, ghost(pose.image()), gx, gy, HERO_FLOOR_Y, hero.facing());
             // Halo.
             int hx = (int) Math.round(gx - cameraX), hy = (int) Math.round(gy - 104);
-            g.setColor(new Color(CampusArt.HUST_YELLOW));
-            g.drawOval(hx - 16, hy - 5, 32, 10);
-            g.drawOval(hx - 15, hy - 4, 30, 8);
+            Art.draw(g, "death-halo", hx, hy);
         }
         g.setComposite(old);
     }
@@ -885,18 +842,7 @@ final class LevelScreen implements Screen, World {
     }
 
     private BufferedImage ghost(BufferedImage frame) {
-        return ghosts.computeIfAbsent(frame, f -> {
-            BufferedImage out = new BufferedImage(f.getWidth(), f.getHeight(), BufferedImage.TYPE_INT_ARGB);
-            for (int y = 0; y < f.getHeight(); y++)
-                for (int x = 0; x < f.getWidth(); x++) {
-                    int argb = f.getRGB(x, y);
-                    if ((argb >>> 24) == 0) continue;
-                    int lum = (((argb >> 16) & 255) * 3 + ((argb >> 8) & 255) * 6 + (argb & 255)) / 10;
-                    int v = 170 + lum / 3;
-                    out.setRGB(x, y, 0xFF000000 | (Math.min(255, v - 20) << 16) | (Math.min(255, v) << 8) | 255);
-                }
-            return out;
-        });
+        return ghosts.computeIfAbsent(frame, f -> Art.get("hero/ghost"));
     }
 
     private void drawHero(Graphics2D g) {
@@ -942,25 +888,17 @@ final class LevelScreen implements Screen, World {
         if (hero.locked()) {
             // Aim marker while standing locked.
             double ax = hero.muzzleX() + hero.aimX() * 46 - cameraX, ay = hero.muzzleY() + hero.aimY() * 46;
-            g.setColor(new Color(0xF3C309));
-            g.fillRect((int) ax - 3, (int) ay - 3, 6, 6);
+            Art.fill(g, 0xFFF3C309, (int) ax - 3, (int) ay - 3, 6, 6);
         }
     }
 
     private void drawMuzzleFlash(Graphics2D g) {
         if (hero.shootPoseTime() <= 0.18) return;
         double mx = sx(hero.muzzleX()), my = hero.muzzleY();
-        Graphics2D flash = (Graphics2D) g.create();
-        flash.translate(mx, my);
-        flash.rotate(Math.atan2(hero.aimY(), hero.aimX()));
-        double size = hero.recoilCel() == 0 ? 1 : 0.65;
-        flash.scale(size, size);
-        flash.setColor(new Color(0xFFD16A));
-        flash.fillPolygon(new int[]{1, 5, 4, 9, 17, 10, 12, 6},
-            new int[]{0, -2, -7, -3, -4, 1, 5, 3}, 8);
-        flash.setColor(Color.WHITE);
-        flash.fillPolygon(new int[]{2, 6, 11, 7}, new int[]{0, -2, -1, 2}, 4);
-        flash.dispose();
+        // Turned to the aim in steps small enough that its tip moves at most a unit, full size or shrunk by recoil.
+        int steps = Art.turnSteps(17), frame = Art.turnStep(Math.atan2(hero.aimY(), hero.aimX()), steps);
+        boolean small = hero.recoilCel() != 0;
+        Art.drawTurned(g, "hero/muzzle-flash" + (small ? "-small" : ""), steps, frame, mx, my);
     }
 
     // The shooting pose whose arm points the way the hero aims.
@@ -993,11 +931,10 @@ final class LevelScreen implements Screen, World {
     private void drawHud(Graphics2D g) {
         // Bottom-left: hearts, the five "Định lý" cards and the weapon in hand.
         int baseY = Screen.HEIGHT - 52;
-        g.setColor(new Color(0x14161C));
         // Many hearts (dev setting): one heart and a count instead of a row.
         boolean many = hero.maxHealth() > 8;
         int heartSlots = many ? 3 : hero.maxHealth();
-        g.fillRect(14, baseY - 8, 12 + heartSlots * 30 + 6 + hero.maxCards() * 22 + 52, 50);
+        Art.fill(g, 0xFF14161C, 14, baseY - 8, 12 + heartSlots * 30 + 6 + hero.maxCards() * 22 + 52, 50);
         if (many) {
             heart(g, 22, baseY + 2, CampusArt.HUST_RED);
             Fonts.outlined(g, hero.health() + "/" + hero.maxHealth(), Fonts.f12, 82, baseY + 14, 0xFFFFFF, 0x14161C);
@@ -1011,33 +948,25 @@ final class LevelScreen implements Screen, World {
         for (int i = 0; i < hero.maxCards(); i++) {
             double fill = Math.max(0, Math.min(1, cards - i));
             int cx = cardsX + i * 22;
-            g.setColor(new Color(0x3A3F45));
-            g.fillRect(cx, baseY - 2, 18, 34);
             int h = (int) Math.round(30 * fill);
-            g.setColor(new Color(fill >= 1 ? CampusArt.HUST_YELLOW : 0xB09130));
-            g.fillRect(cx + 2, baseY + 30 - h, 14, h);
             if (fill >= 1) {
-                g.setColor(new Color(CampusArt.HUST_RED));
-                g.fillRect(cx + 7, baseY + 6, 4, 18);
-                g.fillRect(cx + 4, baseY + 13, 10, 4);
+                Art.draw(g, "hud/card-full", cx, baseY - 2);
+            } else {
+                Art.fill(g, 0xFF3A3F45, cx, baseY - 2, 18, 34);
+                Art.fill(g, 0xFFB09130, cx + 2, baseY + 30 - h, 14, h);
             }
         }
         if (cards >= hero.poweredCost() && (int) (clock * 4) % 2 == 0) {
-            g.setColor(Color.WHITE);
-            g.drawRect(cardsX - 2, baseY - 4, hero.poweredCost() * 22, 37);
+            int w = hero.poweredCost() * 22;
+            Art.draw(g, "hud/powered-frame-" + w, cardsX - 2, baseY - 4);
         }
         int wx = cardsX + hero.maxCards() * 22 + 6;
-        g.setColor(new Color(0x2A2E36));
-        g.fillRect(wx, baseY - 2, 40, 34);
+        Art.fill(g, 0xFF2A2E36, wx, baseY - 2, 40, 34);
         Glyphs.draw(g, hero.weapon().glyph, wx + 20, baseY + 15, 4, hero.weapon().core, hero.weapon().glow);
 
         // Top-left: bonus points.
         if (!level.coins.isEmpty()) {
-            g.setColor(new Color(CampusArt.HUST_YELLOW));
-            g.fillOval(20, 20, 18, 18);
-            g.setColor(new Color(CampusArt.HUST_RED));
-            g.fillRect(27, 23, 4, 12);
-            g.fillRect(23, 27, 12, 4);
+            Art.draw(g, "hud/coin", 20, 20);
             g.setFont(hudBigFont);
             outlined(g, coinsTotal() + "/" + level.coins.size(), 46, 38);
         }
@@ -1058,10 +987,8 @@ final class LevelScreen implements Screen, World {
             Composite old = g.getComposite();
             g.setComposite(AlphaComposite.SrcOver.derive(alpha));
             int w = g.getFontMetrics().stringWidth(toast) + 40;
-            g.setColor(new Color(0x1B2230));
-            g.fillRect(Screen.WIDTH / 2 - w / 2, 64, w, 42);
-            g.setColor(new Color(CampusArt.HUST_YELLOW));
-            g.fillRect(Screen.WIDTH / 2 - w / 2, 104, w, 2);
+            Art.fill(g, 0xFF1B2230, Screen.WIDTH / 2 - w / 2, 64, w, 42);
+            Art.fill(g, 0xFF000000 | CampusArt.HUST_YELLOW, Screen.WIDTH / 2 - w / 2, 104, w, 2);
             g.setColor(Color.WHITE);
             drawCentered(g, toast, Screen.WIDTH / 2, 94);
             g.setComposite(old);
@@ -1075,8 +1002,7 @@ final class LevelScreen implements Screen, World {
         }
         if (paused) drawPause(g);
         if (completed) {
-            g.setColor(new Color(0, 0, 0, 150));
-            g.fillRect(0, 0, Screen.WIDTH, Screen.HEIGHT);
+            Art.fill(g, 0x96000000, 0, 0, Screen.WIDTH, Screen.HEIGHT);
             Fonts.outlined(g, "HOÀN THÀNH MÀN 1!", Fonts.f36, Screen.WIDTH / 2.0, 230, CampusArt.HUST_YELLOW, 0x14161C);
             Fonts.outlined(g, "Đã ra tới cổng Parabol. Bảng điểm sẽ có ở chặng 5.", Fonts.f24,
                 Screen.WIDTH / 2.0, 290, 0xFFFFFF, 0x14161C);
@@ -1098,25 +1024,17 @@ final class LevelScreen implements Screen, World {
         }
         double end = level.exitX > 0 ? level.arenaRight : level.width;
         double done = Math.max(0, Math.min(1, deathX / end));
-        g.setColor(new Color(0x14161C));
-        g.fillRect(x - 6, y - 6, w + 12, 30);
-        g.setColor(new Color(0x3A3F45));
-        g.fillRect(x, y, w, 18);
-        g.setColor(new Color(CampusArt.HUST_RED));
-        g.fillRect(x, y, (int) (w * Math.min(done, dyingTime / 0.8 * done)), 18);
-        g.setColor(new Color(0xF4F1E6));
+        Art.fill(g, 0xFF14161C, x - 6, y - 6, w + 12, 30);
+        Art.fill(g, 0xFF3A3F45, x, y, w, 18);
+        Art.fill(g, 0xFF000000 | CampusArt.HUST_RED, x, y, (int) (w * Math.min(done, dyingTime / 0.8 * done)), 18);
         for (Level.Checkpoint cp : level.checkpoints) {
             int cx = x + (int) (w * Math.min(1, cp.x() / end));
-            g.fillRect(cx - 2, y - 4, 4, 26);
+            Art.fill(g, 0xFFF4F1E6, cx - 2, y - 4, 4, 26);
         }
         // Boss at the end of the bar.
-        g.setColor(new Color(0x8B5A2B));
-        g.fillRect(x + w - 10, y - 14, 30, 24);
-        g.setColor(new Color(0x0E2A1E));
-        g.fillRect(x + w - 6, y - 10, 22, 16);
+        Art.draw(g, "hud/progress-boss", x + w - 10, y - 14);
         int hx = x + (int) (w * done);
-        g.setColor(new Color(CampusArt.HUST_YELLOW));
-        g.fillOval(hx - 8, y - 2, 16, 22);
+        Art.draw(g, "hud/progress-marker", hx - 8, y - 2);
         Fonts.outlined(g, (int) Math.round(done * 100) + "% chặng đường", Fonts.f24, Screen.WIDTH / 2.0, y + 44, 0xFFFFFF, 0x14161C);
         if (level.practice || deaths > respawns()) return;
         int left = respawns() - deaths;
@@ -1128,14 +1046,10 @@ final class LevelScreen implements Screen, World {
     // The GOAT fight: the bar fills with how much of thầy GOAT's health was taken off.
     private void drawBossProgress(Graphics2D g, int x, int y, int w) {
         double done = deathBossDone;
-        g.setColor(new Color(0x14161C));
-        g.fillRect(x - 6, y - 6, w + 12, 30);
-        g.setColor(new Color(0x3A3F45));
-        g.fillRect(x, y, w, 18);
-        g.setColor(new Color(CampusArt.HUST_RED));
-        g.fillRect(x, y, (int) (w * Math.min(done, dyingTime / 0.8 * done)), 18);
-        g.setColor(new Color(0xF4F1E6));
-        g.fillRect(x + w / 2 - 2, y - 4, 4, 26);           // half health: he tears off the suit
+        Art.fill(g, 0xFF14161C, x - 6, y - 6, w + 12, 30);
+        Art.fill(g, 0xFF3A3F45, x, y, w, 18);
+        Art.fill(g, 0xFF000000 | CampusArt.HUST_RED, x, y, (int) (w * Math.min(done, dyingTime / 0.8 * done)), 18);
+        Art.fill(g, 0xFFF4F1E6, x + w / 2 - 2, y - 4, 4, 26);           // half health: he tears off the suit
         Fonts.outlined(g, (int) Math.round(done * 100) + "% chặng đường", Fonts.f24, Screen.WIDTH / 2.0, y + 44, 0xFFFFFF, 0x14161C);
     }
 
@@ -1159,24 +1073,8 @@ final class LevelScreen implements Screen, World {
         for (int i = 0; i < respawns(); i++) {
             int sx = x + 76 + i * 24;
             boolean got = i < deaths;
-            g.setColor(new Color(0x14161C));
-            g.fillRect(sx - 2, y - 2, 22, 26);
             boolean credits = i == 0 && hero.loadout().passive() == Passive.NAM_DAU;
-            g.setColor(new Color(got ? (credits ? 0xE08A1E : CampusArt.HUST_RED) : 0xF4F1E6));
-            g.fillRect(sx, y, 18, 22);
-            if (credits) {
-                // "Năm đầu": the first slip is just 7 failed credits.
-                Fonts.outlined(g, "7", Fonts.f12, sx + 9, y + 10, got ? 0xFFFFFF : 0xE08A1E, 0x14161C);
-            } else if (got) {
-                g.setColor(Color.WHITE);
-                g.fillRect(sx + 7, y + 4, 4, 9);
-                g.fillRect(sx + 7, y + 15, 4, 3);
-            } else {
-                g.setColor(new Color(0xB8B2A0));
-                g.fillRect(sx + 3, y + 6, 12, 2);
-                g.fillRect(sx + 3, y + 11, 12, 2);
-                g.fillRect(sx + 3, y + 16, 8, 2);
-            }
+            Art.draw(g, "hud/warning-" + (credits ? "credits-" : "") + (got ? "given" : "empty"), sx, y);
         }
     }
 
@@ -1186,27 +1084,11 @@ final class LevelScreen implements Screen, World {
         Graphics2D p = (Graphics2D) g.create();
         p.translate(Screen.WIDTH / 2.0, 250 + (1 - t) * 300);
         p.rotate(-0.02);
-        p.setColor(new Color(0x14161C));
-        p.fillRect(-224, -194, 448, 368);
-        p.setColor(new Color(0xFBF8EE));
-        p.fillRect(-220, -190, 440, 360);
         boolean letter = withdrawal();
-        Fonts.outlined(p, letter ? "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM" : "ĐẠI HỌC BÁCH KHOA HÀ NỘI", Fonts.f12, 0, -168, 0x2A2D33, 0xFBF8EE);
-        p.setColor(new Color(0x2A2D33));
-        p.fillRect(-60, -156, 120, 2);
-        if (letter) {
-            // Signed by the student, no red stamp.
-            Fonts.outlined(p, "ĐƠN XIN THÔI HỌC", Fonts.f24, 0, -130, 0x2A2D33, 0xFBF8EE);
-            Fonts.outlined(p, "Kính gửi: Ban Giám hiệu Đại học Bách khoa Hà Nội", Fonts.f12, 0, -100, 0x2A2D33, 0xFBF8EE);
-            Fonts.outlined(p, "Vì hoàn cảnh gia đình khó khăn, em xin được", Fonts.f12, 0, -74, 0x2A2D33, 0xFBF8EE);
-            Fonts.outlined(p, "thôi học để về quê phụ giúp bố mẹ.", Fonts.f12, 0, -54, 0x2A2D33, 0xFBF8EE);
-        } else {
-            Fonts.outlined(p, "QUYẾT ĐỊNH", Fonts.f24, 0, -130, CampusArt.HUST_RED, 0xFBF8EE);
-            Fonts.outlined(p, "Về việc buộc thôi học", Fonts.f12, 0, -104, 0x2A2D33, 0xFBF8EE);
-            Fonts.outlined(p, level.connectionsRoute ? "Sinh viên đã nhận đủ " + respawns() + " lần cảnh cáo,"
-                : "Sinh viên đã không qua được buổi gặp thầy GOAT,", Fonts.f12, 0, -74, 0x2A2D33, 0xFBF8EE);
-            Fonts.outlined(p, "nay bị buộc thôi học khỏi Đại học Bách khoa Hà Nội.", Fonts.f12, 0, -54, 0x2A2D33, 0xFBF8EE);
-        }
+        String reason = level.connectionsRoute ? "Sinh viên đã nhận đủ " + respawns() + " lần cảnh cáo,"
+            : "Sinh viên đã không qua được buổi gặp thầy GOAT,";
+        // The paper and its printed lines.
+        Art.draw(p, "paper/" + (letter ? "withdrawal" : "expulsion-" + Art.slug(reason)), 0, 0);
         double end = level.exitX > 0 ? level.arenaRight : level.width;
         int done = (int) Math.round(Math.max(0, Math.min(1, deathX / end)) * 100);
         String progress = deathBossDone >= 0 ? "Đã đi được " + (int) Math.round(deathBossDone * 100) + "% chặng đường."
@@ -1216,24 +1098,19 @@ final class LevelScreen implements Screen, World {
         double s = Math.max(0, Math.min(1, (expelClock - 0.4) / 0.2));
         if (letter && s > 0) {
             // The student's signature, scribbled in.
-            p.setColor(new Color(0x23408E));
-            p.setStroke(new java.awt.BasicStroke(2));
             int n = (int) (s * 12);
-            for (int i = 0; i < n; i++) p.drawLine(40 + i * 9, 40 + (i % 2) * 10, 49 + i * 9, 40 + ((i + 1) % 2) * 10);
+            Art.draw(p, "paper/signature-" + n, 40, 40);
             Fonts.outlined(p, "Người làm đơn", Fonts.f12, 95, 14, 0x2A2D33, 0xFBF8EE);
         }
         if (!letter && s > 0) {
+            // The stamp swoops down from large to its size, fading in.
             Graphics2D st = (Graphics2D) p.create();
             st.translate(95, 22);
             st.rotate(-0.25);
             double k = 1 + (1 - s) * 1.2;
             st.scale(k, k);
-            st.setColor(new Color(205, 22, 40, (int) (220 * s)));
-            st.setStroke(new java.awt.BasicStroke(4));
-            st.drawRect(-96, -30, 192, 60);
-            st.setStroke(new java.awt.BasicStroke(2));
-            st.drawRect(-88, -22, 176, 44);
-            Fonts.outlined(st, "ĐUỔI HỌC", Fonts.f36, 0, 0, CampusArt.HUST_RED, 0xFBF8EE);
+            st.setComposite(AlphaComposite.SrcOver.derive((float) s));
+            Art.draw(st, "paper/stamp", 0, 0);
             st.dispose();
         }
         p.dispose();
@@ -1289,10 +1166,7 @@ final class LevelScreen implements Screen, World {
             {0, 1, 1, 0, 0, 0, 1, 1, 0}, {1, 1, 1, 1, 0, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1, 1},
             {1, 1, 1, 1, 1, 1, 1, 1, 1}, {0, 1, 1, 1, 1, 1, 1, 1, 0}, {0, 0, 1, 1, 1, 1, 1, 0, 0},
             {0, 0, 0, 1, 1, 1, 0, 0, 0}, {0, 0, 0, 0, 1, 0, 0, 0, 0}};
-        g.setColor(new Color(rgb));
-        for (int r = 0; r < shape.length; r++)
-            for (int c = 0; c < shape[r].length; c++)
-                if (shape[r][c] == 1) g.fillRect(x + c * 3, y + r * 3, 3, 3);
+        Art.draw(g, String.format("hud/heart-%06x", rgb), x, y);
     }
 
     private void outlined(Graphics2D g, String text, int x, int y) {
@@ -1317,7 +1191,6 @@ final class LevelScreen implements Screen, World {
 
     int deaths() { return deaths; }
     boolean expelledNow() { return expelled; }
-    boolean completed() { return completed; }
     boolean walkingOut() { return walkingOut; }
     boolean cameraLocked() { return !Double.isNaN(lockLeft); }
 }

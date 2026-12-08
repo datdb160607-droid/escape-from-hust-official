@@ -1,0 +1,2 @@
+paper/expulsion-sinh-vien-da-nhan-du-3-lan-canh-cao 0 0 448 368 224 194
+paper/stamp 448 0 200 68 100 34

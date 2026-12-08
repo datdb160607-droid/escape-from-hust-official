@@ -1,4 +1,3 @@
-import java.awt.Color;
 import java.awt.Graphics2D;
 import java.util.List;
 
@@ -71,13 +70,11 @@ final class LoadoutScreen implements Screen {
             int y = 150 + i * 80;
             boolean on = row == i;
             if (on) {
-                g.setColor(new Color(255, 255, 255, 30));
-                g.fillRect(146, y - 30, 668, 64);
+                Art.fill(g, 0x1EFFFFFF, 146, y - 30, 668, 64);
                 Ui.pointer(g, 160, y, Ui.GOLD);
             }
             Fonts.outlined(g, labels[i], Fonts.f24, 250, y - 2, on ? Ui.GOLD : Ui.CHALK, Ui.INK);
-            g.setColor(new Color(0x2A2E36));
-            g.fillRect(360, y - 26, 52, 52);
+            Art.fill(g, 0xFF2A2E36, 360, y - 26, 52, 52);
             if (i < 2) {
                 Weapon w = i == 0 ? first : second;
                 Glyphs.draw(g, w.glyph, 386, y, 5, w.core, w.glow);

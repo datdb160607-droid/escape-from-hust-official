@@ -1,0 +1,6 @@
+comic/sau-buoi-nhan-quyet-dinh/page1-panel1-caption 541 139 450 28 2 2
+comic/sau-buoi-nhan-quyet-dinh/page1-panel1-bubble1 0 0 336 139 -57 -17
+comic/sau-buoi-nhan-quyet-dinh/page1-panel2-bubble1 336 0 352 139 -49 -17
+comic/sau-buoi-nhan-quyet-dinh/page2-panel1-bubble1 0 139 360 129 10 -17
+comic/sau-buoi-nhan-quyet-dinh/page2-panel2-bubble1 360 139 181 96 -224 -40
+comic/sau-buoi-nhan-quyet-dinh/page2-panel3-caption 0 268 920 28 2 2

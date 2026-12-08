@@ -1,7 +1,4 @@
-import java.awt.BasicStroke;
-import java.awt.Color;
 import java.awt.Graphics2D;
-import java.awt.Stroke;
 import java.util.List;
 
 // Màn 2's special platforms
@@ -60,25 +57,19 @@ final class Level2Platforms {
         void render(Graphics2D g, double cameraX, double clock) {
             // Faint axis and the curve itself.
             int x0 = (int) (left - 70 - cameraX), x1 = (int) (left + (count - 1) * spacing + 70 - cameraX);
-            g.setColor(new Color(120, 220, 160, 60));
-            g.drawLine(x0, (int) baseY, x1, (int) baseY);
+            Art.fill(g, 0x3C78DCA0, x0, (int) baseY, x1 - x0 + 1, 1);
             for (int x = x0; x < x1; x += 4) {
                 double i = (x + cameraX - left) / spacing;
                 int y = (int) (baseY + amplitude * Math.sin(t * speed + i * 1.1));
-                g.fillRect(x, y, 2, 2);
+                Art.fill(g, 0x3C78DCA0, x, y, 2, 2);
             }
             Fonts.outlined(g, label, Fonts.f12, x0 + 30, baseY - amplitude - 26, 0x8CFFB4, 0x14161C);
             for (int i = 0; i < count; i++) {
                 double cx = left + i * spacing - cameraX, y = yAt(i, t);
                 int l = (int) (cx - width / 2), w = (int) width;
-                g.setColor(new Color(0x14161C));
-                g.fillRect(l - 2, (int) y - 2, w + 4, 12);
-                g.setColor(new Color(0x2E7A54));
-                g.fillRect(l, (int) y, w, 8);
-                g.setColor(new Color(0x7CF2A8));
-                g.fillRect(l, (int) y, w, 2);
-                // The point it marks on the curve.
-                g.fillOval((int) cx - 3, (int) y + 1, 6, 6);
+                // The ledge and the point it marks on the curve.
+                Art.draw(g, "platform/graph-" + w, l, (int) y);
+                Art.draw(g, "platform/graph-point", (int) cx - 3, (int) y + 1);
             }
         }
     }
@@ -133,18 +124,14 @@ final class Level2Platforms {
             int cx = (int) (x - cameraX), y = (int) y0;
             if (size <= 0.05) {
                 // Where it will come back: a dashed outline.
-                g.setColor(new Color(140, 200, 255, 90));
-                for (int i = -55; i < 55; i += 10) g.fillRect(cx + i, y, 5, 2);
+                Art.draw(g, "platform/limit-ghost", cx, y);
                 return;
             }
             int half = (int) (FULL / 2 * size);
             boolean blink = shrinking && (int) (clock * 10) % 2 == 0;
-            g.setColor(new Color(0x14161C));
-            g.fillRect(cx - half - 2, y - 2, half * 2 + 4, 12);
-            g.setColor(new Color(blink ? 0x6A8CC8 : 0x3B5FA8));
-            g.fillRect(cx - half, y, half * 2, 8);
-            g.setColor(new Color(0xA8C8FF));
-            g.fillRect(cx - half, y, half * 2, 2);
+            Art.fill(g, 0xFF14161C, cx - half - 2, y - 2, half * 2 + 4, 12);
+            Art.fill(g, blink ? 0xFF6A8CC8 : 0xFF3B5FA8, cx - half, y, half * 2, 8);
+            Art.fill(g, 0xFFA8C8FF, cx - half, y, half * 2, 2);
             if (half > 22) Fonts.outlined(g, shrinking ? "lim→0" : "lim", Fonts.f12, cx, y + 22, 0xA8C8FF, 0x14161C);
         }
     }
@@ -181,17 +168,13 @@ final class Level2Platforms {
 
         @Override
         void render(Graphics2D g, double cameraX, double clock) {
-            Stroke old = g.getStroke();
-            g.setStroke(new BasicStroke(2f));
-            g.setColor(new Color(0xD8D2C4));
             int px = (int) (left - cameraX), py = (int) lineY;
             for (double xx = left + 6; xx <= right; xx += 6) {
                 int nx = (int) (xx - cameraX), ny = (int) (lineY + sag(heroX, standing, xx));
-                g.drawLine(px, py, nx, ny);
+                Art.line(g, 0xFFD8D2C4, px, py, nx, ny, 2);
                 px = nx;
                 py = ny;
             }
-            g.setStroke(old);
             int[] colours = {0xD95C5C, 0x6C9BD2, 0xF2C230, 0xF4F1E6, 0x6CBF7A, 0xC27BD8};
             java.util.Random r = new java.util.Random(seed);
             for (double xx = left + 18; xx < right - 14; xx += 26 + r.nextInt(14)) {
@@ -199,21 +182,7 @@ final class Level2Platforms {
                 int sx = (int) (xx - cameraX + Math.sin(clock * 2 + xx) * 1.5);
                 int c = colours[r.nextInt(colours.length)];
                 boolean shirt = r.nextBoolean();
-                g.setColor(new Color(0x14161C));
-                g.fillRect(sx - 9, (int) y - 1, 18, shirt ? 18 : 22);
-                g.setColor(new Color(c));
-                if (shirt) {
-                    g.fillRect(sx - 8, (int) y, 16, 16);
-                    g.setColor(new Color(CampusArt.darken(c, 0.8)));
-                    g.fillRect(sx - 8, (int) y, 4, 6);
-                    g.fillRect(sx + 4, (int) y, 4, 6);
-                } else {
-                    g.fillRect(sx - 7, (int) y, 6, 20);
-                    g.fillRect(sx + 1, (int) y, 6, 20);
-                    g.fillRect(sx - 7, (int) y, 14, 5);
-                }
-                g.setColor(new Color(0xF2C230));
-                g.fillRect(sx - 1, (int) y - 3, 2, 4);      // peg
+                Art.draw(g, String.format("platform/laundry-%s-%06x", shirt ? "shirt" : "trousers", c), sx, (int) y);
             }
         }
     }

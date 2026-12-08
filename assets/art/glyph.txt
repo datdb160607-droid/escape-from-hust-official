@@ -1,0 +1,9 @@
+glyph/plus-4-fff4c8-e8a21c 337 0 36 36 8 8
+glyph/equals-3-ffffff-none 400 0 27 21 6 6
+glyph/plus-3-fff4c8-e8a21c 373 0 27 27 6 6
+glyph/plus-5-fff4c8-e8a21c 203 0 45 45 10 10
+glyph/times-5-ffd6a8-e0532a 248 0 45 45 10 10
+glyph/pi-5-f1d6ff-8e4fc8 148 0 55 45 10 10
+glyph/integral-5-c9f4ff-2c9ac4 108 0 40 60 10 10
+glyph/pi-4-f1d6ff-8e4fc8 293 0 44 36 8 8
+glyph/plus-11.818181818181817-fff4c8-e8a21c 0 0 108 108 24 24

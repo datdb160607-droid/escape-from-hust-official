@@ -16,37 +16,17 @@ final class Ui {
 
     private Ui() {}
 
+    // Squared paper drifting diagonally, a red margin and pencil doodles.
     static void notebook(Graphics2D g, double clock) {
-        g.setColor(new Color(PAPER));
-        g.fillRect(0, 0, Screen.WIDTH, Screen.HEIGHT);
         int off = (int) (clock * 6) % 24;
-        g.setColor(new Color(GRID));
-        for (int x = -off; x < Screen.WIDTH; x += 24) g.fillRect(x, 0, 2, Screen.HEIGHT);
-        for (int y = -off; y < Screen.HEIGHT; y += 24) g.fillRect(0, y, Screen.WIDTH, 2);
-        g.setColor(new Color(0xB2CBE0));
-        for (int y = -off; y < Screen.HEIGHT; y += 96) g.fillRect(0, y, Screen.WIDTH, 2);
-        g.setColor(new Color(MARGIN));
-        g.fillRect(70, 0, 3, Screen.HEIGHT);
-        // A few maths doodles in pencil.
-        g.setColor(new Color(0xB9B4A6));
-        g.setFont(Fonts.f24);
-        g.drawString("Σ", 840, 470);
-        g.drawString("π = 3,14...", 760, 90);
-        g.drawString("x² + y² = r²", 96, 500);
-        g.drawString("Δ = b² - 4ac", 600, 520);
+        // The grid repeats every 24 units, so one sheet a little larger than the screen slides up and left and starts again.
+        int w = Screen.WIDTH + 24, h = Screen.HEIGHT + 24;
+        Art.draw(g, "ui/notebook-grid", -off, -off);
+        Art.draw(g, "ui/notebook-margin", 0, 0);
     }
 
     static void board(Graphics2D g, int x, int y, int w, int h) {
-        g.setColor(new Color(INK));
-        g.fillRect(x - 10, y - 10, w + 20, h + 20);
-        g.setColor(new Color(BOARD_EDGE));
-        g.fillRect(x - 8, y - 8, w + 16, h + 16);
-        g.setColor(new Color(0x9B6A3F));
-        g.fillRect(x - 8, y - 8, w + 16, 4);
-        g.setColor(new Color(BOARD));
-        g.fillRect(x, y, w, h);
-        g.setColor(new Color(0x2A4634));
-        for (int i = 0; i < w / 18; i++) g.fillRect(x + (i * 53) % (w - 30), y + (i * 31) % (h - 4), 22, 2);
+        Art.draw(g, "ui/board-" + w + "x" + h, x - 10, y - 10);
     }
 
     static java.util.List<String> wrap(Graphics2D g, String text, Font font, int maxWidth) {
@@ -67,14 +47,7 @@ final class Ui {
     }
 
     static void card(Graphics2D g, int x, int y, int w, int h, int fill, boolean highlighted) {
-        g.setColor(new Color(highlighted ? GOLD : INK));
-        g.fillRect(x - 4, y - 4, w + 8, h + 8);
-        g.setColor(new Color(INK));
-        g.fillRect(x - 1, y - 1, w + 2, h + 2);
-        g.setColor(new Color(fill));
-        g.fillRect(x, y, w, h);
-        g.setColor(new Color(0, 0, 0, 40));
-        g.fillRect(x + 6, y + h + 4, w, 6);
+        Art.draw(g, String.format("ui/card-%dx%d-%06x%s", w, h, fill & 0xFFFFFF, highlighted ? "-on" : ""), x, y);
     }
 
     static void menu(Graphics2D g, String[] items, int selected, int cx, int top, int spacing, double clock) {
@@ -84,8 +57,7 @@ final class Ui {
             if (on) {
                 // Long items push the highlight and the pointer outwards.
                 int half = Math.max(170, g.getFontMetrics(Fonts.f24).stringWidth(items[i]) / 2 + 40);
-                g.setColor(new Color(255, 255, 255, 30));
-                g.fillRect(cx - half, y - 22, half * 2, 36);
+                Art.fill(g, 0x1EFFFFFF, cx - half, y - 22, half * 2, 36);
                 int bob = (int) (Math.sin(clock * 8) * 3);
                 pointer(g, cx - half + 20 + bob, y - 4, GOLD);
             }
@@ -94,21 +66,13 @@ final class Ui {
     }
 
     static void pointer(Graphics2D g, int x, int y, int rgb) {
-        g.setColor(new Color(INK));
-        g.fillPolygon(new int[]{x - 2, x + 16, x - 2}, new int[]{y - 12, y, y + 12}, 3);
-        g.setColor(new Color(rgb));
-        g.fillPolygon(new int[]{x, x + 12, x}, new int[]{y - 8, y, y + 8}, 3);
+        Art.draw(g, String.format("ui/pointer-%06x", rgb & 0xFFFFFF), x, y);
     }
 
     static int keycap(Graphics2D g, String label, int x, int y) {
         g.setFont(Fonts.f12);
         int w = Math.max(26, g.getFontMetrics().stringWidth(label) + 14);
-        g.setColor(new Color(INK));
-        g.fillRect(x, y, w, 26);
-        g.setColor(new Color(0xE9E6DC));
-        g.fillRect(x + 2, y + 2, w - 4, 20);
-        g.setColor(new Color(0xB9B4A6));
-        g.fillRect(x + 2, y + 20, w - 4, 4);
+        Art.draw(g, "ui/keycap-" + w, x, y);
         g.setColor(new Color(INK));
         g.drawString(label, x + 7, y + 16);
         return w;
@@ -144,18 +108,15 @@ final class Ui {
         g.setFont(Fonts.f24);
         int w = g.getFontMetrics().stringWidth(text) + 48;
         int x = Screen.WIDTH / 2 - w / 2, y = Screen.HEIGHT - 70;
-        g.setColor(new Color(0, 0, 0, 190));
-        g.fillRect(x, y, w, 44);
-        g.setColor(new Color(GOLD));
-        g.fillRect(x, y + 42, (int) (w * Math.min(1, clock * 1.5)), 2);
+        Art.fill(g, 0xBE000000, x, y, w, 44);
+        Art.fill(g, 0xFF000000 | GOLD, x, y + 42, (int) (w * Math.min(1, clock * 1.5)), 2);
         Fonts.outlined(g, text, Fonts.f24, Screen.WIDTH / 2.0, y + 20, 0xFFFFFF, INK);
     }
 
     static void dim(Graphics2D g, float alpha) {
         Composite old = g.getComposite();
         g.setComposite(AlphaComposite.SrcOver.derive(alpha));
-        g.setColor(Color.BLACK);
-        g.fillRect(0, 0, Screen.WIDTH, Screen.HEIGHT);
+        Art.fill(g, 0xFF000000, 0, 0, Screen.WIDTH, Screen.HEIGHT);
         g.setComposite(old);
     }
 
@@ -188,9 +149,5 @@ final class Ui {
         t.scale(facing * scale, scale);
         t.translate(-GameAssets.HERO_CELL_WIDTH / 2.0, -95.5);
         g.drawImage(f.image(), t, null);
-    }
-
-    static Font font(int size) {
-        return size >= 36 ? Fonts.f36 : size >= 24 ? Fonts.f24 : Fonts.f12;
     }
 }

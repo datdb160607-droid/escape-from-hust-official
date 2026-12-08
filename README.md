@@ -41,7 +41,11 @@ Tham số cho người phát triển: `--windowed` chạy trong cửa sổ, `--l
 .\tools\package.ps1 -Version 1.3.0
 ```
 
-Tạo `dist\EscapeFromHUST-1.3.0.exe` (khoảng 29 MB, đã kèm Java): bấm đúp là chơi, không cần cài. Lần mở đầu tiên tự giải nén khoảng 20 giây. Tiến độ lưu ở `%APPDATA%\EscapeFromHUST\save.json`. Script cần JDK 25 và warp-packer đặt trong thư mục `tools` cạnh dự án.
+Tạo `dist\EscapeFromHUST-1.3.0.exe` (khoảng 36 MB, đã kèm Java và toàn bộ ảnh trong `assets`): bấm đúp là chơi, không cần cài. Lần mở đầu tiên tự giải nén khoảng 20 giây. Tiến độ lưu ở `%APPDATA%\EscapeFromHUST\save.json`. Script cần JDK 25 và warp-packer đặt trong thư mục `tools` cạnh dự án.
+
+## Hình ảnh (`assets/art`)
+
+Toàn bộ hình ảnh trong game (phông nền parallax, quái, boss, hiệu ứng, truyện tranh và cảnh kết) được lưu sẵn dưới dạng PNG trong `assets/art` (gồm các sprite sheet kèm file `.txt` chỉ tọa độ và khung hoạt ảnh 60 fps). Game chỉ tải ảnh từ thư mục này khi chạy, không vẽ lại bằng code.
 
 ## Phím
 

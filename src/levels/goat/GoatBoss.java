@@ -1,7 +1,4 @@
-import java.awt.BasicStroke;
-import java.awt.Color;
 import java.awt.Graphics2D;
-import java.awt.Stroke;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
@@ -20,7 +17,6 @@ final class GoatBoss extends Entity {
     private final List<Entity> owned = new ArrayList<>();
     private final List<double[]> timerAt = new ArrayList<>();
     private final List<Runnable> timerRun = new ArrayList<>();
-    private BufferedImage canvas;
 
     private double maxHealth = MAX_HEALTH;
     private boolean started;
@@ -248,42 +244,57 @@ final class GoatBoss extends Entity {
         }
     }
 
+    // A layer of him that moves on the clock (clothes swaying, face talking and blinking): an animation.
+    private static Art.Sprite moving(String name, double time) {
+        return Art.loop("boss/goat/" + name, time);
+    }
+
+    // Thầy GOAT's face as three animations: the face itself (blinking, talking), the swirling glasses
+    // (round every 126 ticks) and any sweat or steam.
+    static Art.Sprite[] face(String name, double time) {
+        return new Art.Sprite[]{
+            Art.loop(name, time),
+            Art.loop(name + "-glasses", time),
+            Art.loop(name + "-extras", time)};
+    }
+
+    // One layer of him (clothes, face or hands) as a canvas-sized picture.
+    private static BufferedImage layer(String name) {
+        return Art.get("boss/goat/" + name);
+    }
+
     @Override
     void render(Graphics2D g, double cameraX, double clock) {
-        if (canvas == null) canvas = new BufferedImage(ART_W, ART_H, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D clear = canvas.createGraphics();
-        clear.setComposite(java.awt.AlphaComposite.Clear);
-        clear.fillRect(0, 0, ART_W, ART_H);
-        clear.dispose();
-        CampusArt.P p = new CampusArt.P(canvas);
         double shake = shift >= 0 && shift < 1.0 ? Math.sin(time * 70) * 2 : 0;
         ComicArt.GoatOutfit outfit = phase == 2 || ripped ? ComicArt.GoatOutfit.TORN : ComicArt.GoatOutfit.RED_SUIT;
-        double sy = HEAD_Y + HEAD_R * 1.15;
-        ComicArt.goatClothes(p, HEAD_X + shake, sy, HEAD_R, outfit, time, Fonts.f12);
         ComicArt.Face face;
         if (dying >= 0) face = dying > 0.9 ? ComicArt.Face.CALM : ComicArt.Face.SHOCK;
-        else if (shift >= 0 || phase == 2) face = talkTime > 0 && phase == 2 ? ComicArt.Face.ANGRY : ComicArt.Face.ANGRY;
+        else if (shift >= 0 || phase == 2) face = ComicArt.Face.ANGRY;
         else face = talkTime > 0 ? ComicArt.Face.TALK : ComicArt.Face.SMUG;
-        ComicArt.face(p, ComicArt.Who.GOAT, HEAD_X + shake, HEAD_Y, HEAD_R, face, time);
+        Art.Sprite clothes = moving("clothes-" + outfit.name().toLowerCase(), time);
+        Art.Sprite[] faceLayers = face("boss/goat/face-" + face.name().toLowerCase(), time);
+        Art.Sprite head = faceLayers[0], glasses = faceLayers[1], extras = faceLayers[2];
         // Hands: resting on the desk, raised to throw, or away slamming.
+        String[] state = new String[2];
         for (int side = -1; side <= 1; side += 2) {
-            if (slamHand[side < 0 ? 0 : 1] != null) continue;
-            boolean raised = throwTime > 0 && side == throwSide;
-            double hx = HEAD_X + side * (raised ? 64 : 62), hy = raised ? 98 : 150;
-            ComicArt.hand(p, hx, hy, 14, !raised);
-            if (raised) {
-                for (int i = 0; i < 3; i++) p.rect((int) hx - 10, (int) hy - 26 - i * 4, 20, 4, i % 2 == 0 ? 0xFBF8EE : 0xE2DCC8);
-            }
+            int i = side < 0 ? 0 : 1;
+            state[i] = slamHand[i] != null ? "away" : throwTime > 0 && side == throwSide ? "raised" : "rest";
         }
-        p.done();
+        BufferedImage hands = layer("hands-" + state[0] + "-" + state[1]);
         AffineTransform t = new AffineTransform();
         t.translate(ORIGIN_X - cameraX, ORIGIN_Y);
         t.scale(CampusArt.PX, CampusArt.PX);
-        g.drawImage(canvas, t, null);
-        if (flashing()) {
+        AffineTransform shaken = new AffineTransform(t);
+        shaken.translate(shake, 0);
+        for (int pass = 0; pass < (flashing() ? 2 : 1); pass++) {
             java.awt.Composite old = g.getComposite();
-            g.setComposite(java.awt.AlphaComposite.SrcOver.derive(0.25f));
-            g.drawImage(canvas, t, null);
+            if (pass == 1) g.setComposite(java.awt.AlphaComposite.SrcOver.derive(0.25f));
+            for (Art.Sprite s : new Art.Sprite[]{clothes, head, glasses, extras}) {
+                AffineTransform at = new AffineTransform(shaken);
+                at.translate(-s.ox(), -s.oy());
+                g.drawImage(s.image(), at, null);
+            }
+            g.drawImage(hands, t, null);
             g.setComposite(old);
         }
         if (speechTime > 0 && speech != null) speechBubble(g, speech, 720 - cameraX, 92, CX + 60 - cameraX, 150);
@@ -297,25 +308,20 @@ final class GoatBoss extends Entity {
 
     private void healthTick(Graphics2D g, double cameraX) {
         int w = 200, x = (int) (CX - cameraX) - w / 2, y = 18;
-        g.setColor(new Color(0x14161C));
-        g.fillRect(x - 2, y - 2, w + 4, 10);
-        g.setColor(new Color(0x3A3F45));
-        g.fillRect(x, y, w, 6);
-        g.setColor(new Color(phase == 1 ? CampusArt.HUST_RED : 0x2F64C8));
-        g.fillRect(x, y, (int) (w * health / maxHealth), 6);
+        Art.fill(g, 0xFF14161C, x - 2, y - 2, w + 4, 10);
+        Art.fill(g, 0xFF3A3F45, x, y, w, 6);
+        Art.fill(g, 0xFF000000 | (phase == 1 ? CampusArt.HUST_RED : 0x2F64C8), x, y, (int) (w * health / maxHealth), 6);
     }
 
+    // A speech bubble with its tail: one picture per line and tail position.
     static void speechBubble(Graphics2D g, String text, double cx, double cy, double tailX, double tailY) {
-        g.setFont(Fonts.f24);
-        int tw = g.getFontMetrics().stringWidth(text), bw = tw + 28, bh = 40;
+        int tw = g.getFontMetrics(Fonts.f24).stringWidth(text), bw = tw + 28, bh = 40;
         cx = Math.max(bw / 2.0 + 8, Math.min(Screen.WIDTH - bw / 2.0 - 8, cx));      // keep it on screen
         int x = (int) cx - bw / 2, y = (int) cy - bh / 2;
-        g.setColor(new Color(0x14161C));
-        g.fillPolygon(new int[]{(int) cx - 10, (int) cx + 10, (int) tailX}, new int[]{y + bh / 2, y + bh / 2, (int) tailY}, 3);
-        g.fillRoundRect(x - 3, y - 3, bw + 6, bh + 6, 20, 20);
-        g.setColor(Color.WHITE);
-        g.fillRoundRect(x, y, bw, bh, 16, 16);
-        Fonts.outlined(g, text, Fonts.f24, cx, cy, 0x1E2026, 0xFFFFFF);
+        int tx = (int) tailX - x, ty = (int) tailY - y, mid = (int) cx - x, c = (int) cy - y;
+        int left = Math.min(-3, tx - 2), top = Math.min(-3, ty - 2);
+        int right = Math.max(bw + 3, tx + 2), bottom = Math.max(bh + 3, ty + 2);
+        Art.draw(g, "speech/" + Art.slug(text) + "-" + tx + "-" + ty, x, y);
     }
 
     int phase() { return phase; }
@@ -344,19 +350,10 @@ final class GoatBoss extends Entity {
 
         @Override
         void render(Graphics2D g, double cameraX, double clock) {
-            Graphics2D b = (Graphics2D) g.create();
-            b.translate(x - cameraX, y);
-            b.rotate(age * 6);
+            // Spinning, in steps small enough that its corners move at most a unit.
+            int steps = Art.turnSteps(20), frame = Art.turnStep(age * 6, steps);
             int paper = parryable ? 0xFF8EC4 : 0xFBF8EE, edge = parryable ? 0xC2457E : 0xA8A08C;
-            for (int i = 0; i < 3; i++) {
-                b.setColor(new Color(0x14161C));
-                b.fillRect(-16, -12 + i * 7, 32, 8);
-                b.setColor(new Color(i % 2 == 0 ? paper : CampusArt.darken(paper, 0.92)));
-                b.fillRect(-14, -10 + i * 7, 28, 5);
-                b.setColor(new Color(edge));
-                b.fillRect(-10, -8 + i * 7, 18, 1);
-            }
-            b.dispose();
+            Art.drawTurned(g, "boss/goat-papers" + (parryable ? "-pink" : ""), steps, frame, x - cameraX, y);
         }
     }
 
@@ -401,21 +398,13 @@ final class GoatBoss extends Entity {
             if (t < WARN + FALL) {
                 double k = Math.min(1, t / (WARN + FALL));
                 int fullW = (int) halfWidth + 14, fullH = 16, gy = (int) Level.GROUND_Y - 2;
-                Stroke old = g.getStroke();
-                g.setColor(new Color(230, 30, 45, 70));
-                g.fillOval(cx - fullW, gy - fullH / 2, fullW * 2, fullH);
-                g.setStroke(new BasicStroke(3f));
+                Art.draw(g, "boss/goat-slam-zone", cx, gy);
                 boolean blink = t > WARN * 0.6 && (int) (t * 14) % 2 == 0;
-                g.setColor(blink ? new Color(255, 235, 235) : new Color(230, 30, 45));
                 int w = (int) (6 + (fullW - 6) * k), h = (int) (3 + (fullH - 3) * k);
-                g.drawOval(cx - w, gy - h / 2, w * 2, h);
-                g.setStroke(old);
+                Art.draw(g, "boss/goat-slam-ring-" + w + "x" + h + (blink ? "-blink" : ""), cx, gy);
             }
             if (image == null) {
-                image = new BufferedImage(50, 46, BufferedImage.TYPE_INT_ARGB);
-                CampusArt.P p = new CampusArt.P(image);
-                ComicArt.hand(p, 22 - side * 3, 26, 17, false);
-                p.done();
+                image = Art.get("boss/goat-hand-" + (side < 0 ? "left" : "right"));
             }
             AffineTransform tr = new AffineTransform();
             tr.translate(cx, y + halfHeight + 4);
@@ -458,17 +447,10 @@ final class GoatBoss extends Entity {
             int cx = (int) Math.round(x - cameraX + shake), cy = (int) Math.round(y);
             if (delay > 0) {
                 // The cable it hangs from.
-                g.setColor(new Color(0x3C4148));
-                g.fillRect(cx - 1, 0, 2, cy - 9);
+                Art.fill(g, 0xFF3C4148, cx - 1, 0, 2, cy - 9);
             }
-            g.setColor(new Color(0x14161C));
-            g.fillRect(cx - 14, cy - 10, 28, 20);
-            g.setColor(new Color(0x9AA2AA));
-            g.fillRect(cx - 12, cy - 8, 24, 10);       // lid (screen side down)
-            g.setColor(new Color(delay > 0 && delay < 0.5 && (int) (clock * 10) % 2 == 0 ? 0xFF6A6A : 0x8EC8F0));
-            g.fillRect(cx - 10, cy - 6, 20, 6);
-            g.setColor(new Color(0x5C636C));
-            g.fillRect(cx - 13, cy + 3, 26, 5);        // keyboard base
+            boolean alarm = delay > 0 && delay < 0.5 && (int) (clock * 10) % 2 == 0;
+            Art.draw(g, "boss/goat-laptop" + (alarm ? "-alarm" : ""), cx, cy);
         }
     }
 
@@ -529,31 +511,22 @@ final class GoatBoss extends Entity {
             java.awt.Composite old = g.getComposite();
             g.setComposite(java.awt.AlphaComposite.SrcOver.derive(fade));
             // Frame and the floor-indicator header.
-            g.setColor(new Color(0x14161C));
-            g.fillRect(cx - w - 10, top - 26, 2 * w + 20, 26);
-            g.fillRect(cx - w - 10, top, 10, bottom - top);
-            g.fillRect(cx + w, top, 10, bottom - top);
-            g.setColor(new Color(0x9AA2AA));
-            g.fillRect(cx - w - 8, top - 24, 2 * w + 16, 22);
-            g.fillRect(cx - w - 8, top, 6, bottom - top);
-            g.fillRect(cx + w + 2, top, 6, bottom - top);
             boolean blink = (int) (clock * 6) % 2 == 0;
-            Fonts.outlined(g, "▲ THANG MÁY ▼", Fonts.f12, cx, top - 13, blink && t < WARN + CLOSE ? 0xFF4A4A : 0xF3C309, 0x14161C);
+            boolean red = blink && t < WARN + CLOSE;
+            int h = bottom - top;
+            Art.draw(g, "boss/goat-elevator-" + h + (red ? "-alarm" : ""), cx, top);
             // Doors sliding in from both sides.
             int door = (int) (w * closed());
-            g.setColor(new Color(0x6E7680));
-            g.fillRect(cx - w, top, door, bottom - top);
-            g.fillRect(cx + w - door, top, door, bottom - top);
-            g.setColor(new Color(0xB4BCC4));
+            Art.fill(g, 0xFF6E7680, cx - w, top, door, h);
+            Art.fill(g, 0xFF6E7680, cx + w - door, top, door, h);
             if (door > 3) {
-                g.fillRect(cx - w + door - 3, top, 2, bottom - top);
-                g.fillRect(cx + w - door + 1, top, 2, bottom - top);
+                Art.fill(g, 0xFFB4BCC4, cx - w + door - 3, top, 2, h);
+                Art.fill(g, 0xFFB4BCC4, cx + w - door + 1, top, 2, h);
             }
             if (t < WARN + CLOSE) {
                 // Hint: get off this level (up or down).
-                g.setColor(new Color(0xF3C309));
                 int ay = top + 10 + (int) (Math.sin(clock * 8) * 4);
-                g.fillPolygon(new int[]{cx - 10, cx + 10, cx}, new int[]{ay + 12, ay + 12, ay}, 3);
+                Art.draw(g, "boss/goat-elevator-arrow", cx, ay);
             }
             g.setComposite(old);
         }
@@ -581,13 +554,7 @@ final class GoatBoss extends Entity {
         @Override
         void render(Graphics2D g, double cameraX, double clock) {
             int cx = (int) Math.round(x - cameraX), cy = (int) Math.round(y);
-            g.setColor(new Color(0x14161C));
-            g.fillRoundRect(cx - 19, cy - 15, 38, 28, 12, 12);
-            g.fillPolygon(new int[]{cx - 8, cx + 2, cx - 12}, new int[]{cy + 10, cy + 10, cy + 20}, 3);
-            g.setColor(new Color(0x3B6FE0));
-            g.fillRoundRect(cx - 17, cy - 13, 34, 24, 10, 10);
-            g.setColor(Color.WHITE);
-            for (int i = -1; i <= 1; i++) g.fillRect(cx + i * 8 - 2, cy - 3, 5, 5);
+            Art.draw(g, "boss/goat-comment", cx, cy);
         }
     }
 
@@ -618,15 +585,7 @@ final class GoatBoss extends Entity {
         void render(Graphics2D g, double cameraX, double clock) {
             double jiggle = hold > 0 ? Math.sin(clock * 40 + x) * 2 : 0;
             int cx = (int) Math.round(x - cameraX + jiggle), cy = (int) Math.round(y);
-            g.setColor(new Color(0x14161C));
-            g.fillOval(cx - 16, cy - 16, 32, 32);
-            g.setColor(new Color(parryable ? 0xFF5FA8 : 0x3B6FE0));
-            g.fillOval(cx - 14, cy - 14, 28, 28);
-            // Thumb up.
-            g.setColor(Color.WHITE);
-            g.fillRect(cx - 8, cy - 2, 5, 9);
-            g.fillRect(cx - 2, cy - 3, 9, 10);
-            g.fillRect(cx - 1, cy - 9, 4, 7);
+            Art.draw(g, "boss/goat-like" + (parryable ? "-pink" : ""), cx, cy);
         }
     }
 
@@ -672,27 +631,13 @@ final class GoatBoss extends Entity {
                 // A blinking arrow where it will come from.
                 if ((int) (clock * 8) % 2 == 0) {
                     int ax = Math.max(16, Math.min(Screen.WIDTH - 16, cx));
-                    g.setColor(new Color(0xFF3B5C));
-                    g.fillPolygon(new int[]{ax - dir * 10, ax - dir * 10, ax + dir * 10}, new int[]{cy - 10, cy + 10, cy}, 3);
+                    Art.draw(g, "boss/goat-heart-arrow" + (dir < 0 ? "-left" : ""), ax, cy);
                 }
                 return;
             }
-            Graphics2D b = (Graphics2D) g.create();
-            b.translate(cx, cy);
-            b.rotate(spin);
-            int[][] shape = {
-                {0, 1, 1, 0, 0, 0, 1, 1, 0}, {1, 1, 1, 1, 0, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1, 1},
-                {1, 1, 1, 1, 1, 1, 1, 1, 1}, {0, 1, 1, 1, 1, 1, 1, 1, 0}, {0, 0, 1, 1, 1, 1, 1, 0, 0},
-                {0, 0, 0, 1, 1, 1, 0, 0, 0}, {0, 0, 0, 0, 1, 0, 0, 0, 0}};
-            b.setColor(new Color(0x14161C));
-            b.fillOval(-17, -17, 34, 34);
-            b.setColor(new Color(0xFFE3EA));
-            b.fillOval(-15, -15, 30, 30);
-            b.setColor(new Color(0xF0284A));
-            for (int r = 0; r < shape.length; r++)
-                for (int c = 0; c < 9; c++)
-                    if (shape[r][c] == 1) b.fillRect(-13 + c * 3, -12 + r * 3, 3, 3);
-            b.dispose();
+            // Rolling, in steps small enough that its edge moves at most a unit.
+            int steps = Art.turnSteps(17), frame = Art.turnStep(spin, steps);
+            Art.drawTurned(g, "boss/goat-heart", steps, frame, cx, cy);
         }
     }
 }

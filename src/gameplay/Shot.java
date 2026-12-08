@@ -1,4 +1,3 @@
-import java.awt.Color;
 import java.awt.Graphics2D;
 import java.util.HashMap;
 import java.util.Map;
@@ -282,43 +281,38 @@ final class Shot {
             }
             case PI -> {
                 glow(g, sx, y, radius + 4);
-                Graphics2D r = (Graphics2D) g.create();
-                r.rotate(age * 14, sx, y);
-                Glyphs.draw(r, Glyphs.PI, sx, y, 3, weapon.core, weapon.glow);
-                r.dispose();
+                // Spinning, in steps small enough that its tips move at most a unit.
+                int steps = Art.turnSteps(16), frame = Art.turnStep(age * 14, steps);
+                int core = weapon.core, edge = weapon.glow;
+                Art.drawTurned(g, String.format("shot/pi-%06x", core & 0xFFFFFF), steps, frame, sx, y);
             }
             case BIG_PLUS -> {
                 glow(g, sx, y, radius * 1.3);
                 Glyphs.draw(g, Glyphs.PLUS, sx, y, radius / 2.2, weapon.core, weapon.glow);
             }
             case BOMB -> {
-                g.setColor(new Color(0x2A2D33));
-                g.fillOval((int) sx - 12, (int) y - 12, 24, 24);
+                Art.draw(g, "shot/bomb", (int) sx - 12, (int) y - 12);
                 Glyphs.draw(g, Glyphs.TIMES, sx, y, 2, weapon.core, -1);
-                g.setColor(new Color((int) (age * 10) % 2 == 0 ? 0xFFE066 : 0xF08A24));
-                g.fillRect((int) sx + 6, (int) y - 16, 4, 6);
+                Art.fill(g, (int) (age * 10) % 2 == 0 ? 0xFFFFE066 : 0xFFF08A24, (int) sx + 6, (int) y - 16, 4, 6);
             }
             case ZONE -> {
                 double pulse = 1 + Math.sin(age * 10) * 0.08;
                 int r = (int) (radius * pulse);
-                g.setColor(new Color(0x2C9AC4));
-                g.drawOval((int) sx - r, (int) y - r, r * 2, r * 2);
-                g.drawOval((int) sx - r + 4, (int) y - r + 4, r * 2 - 8, r * 2 - 8);
+                Art.draw(g, "shot/zone-ring-" + r, (int) sx - r, (int) y - r);
                 Glyphs.draw(g, Glyphs.INTEGRAL, sx, y, radius / 6, weapon.core, weapon.glow);
             }
             case ORBIT -> {
                 glow(g, sx, y, radius);
-                Graphics2D r = (Graphics2D) g.create();
-                r.rotate(angle + Math.PI / 2, sx, y);
-                Glyphs.draw(r, Glyphs.PI, sx, y, radius / 5, weapon.core, weapon.glow);
-                r.dispose();
+                double scale = radius / 5;
+                int steps = Art.turnSteps(radius + 4), frame = Art.turnStep(angle + Math.PI / 2, steps);
+                int core = weapon.core, edge = weapon.glow, box = (int) (radius * 3);
+                Art.drawTurned(g, String.format("shot/orbit-%06x-%d", core & 0xFFFFFF, (int) radius), steps, frame, sx, y);
             }
         }
     }
 
     private void glow(Graphics2D g, double sx, double sy, double r) {
-        Color c = new Color(weapon.glow);
-        g.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 70));
-        g.fillOval((int) (sx - r), (int) (sy - r), (int) (r * 2), (int) (r * 2));
+        int d = (int) (r * 2), glowColor = weapon.glow;
+        Art.draw(g, String.format("shot/glow-%06x-%d", glowColor & 0xFFFFFF, d), (int) (sx - r), (int) (sy - r));
     }
 }

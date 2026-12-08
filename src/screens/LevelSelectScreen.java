@@ -1,4 +1,3 @@
-import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 
@@ -111,8 +110,8 @@ final class LevelSelectScreen implements Screen {
         Ui.card(g, x, y, w, h, 0xFFFDF5, on);
         Fonts.outlined(g, "MÀN " + (i + 1), Fonts.f24, x + w / 2.0, y + 24, Ui.RED, Ui.PAPER);
         g.drawImage(i == 0 ? thumbnail() : i == 1 ? thumbnail2() : thumbnail3(), x + 10, y + 44, w - 20, 120, null);
-        g.setColor(new Color(Ui.INK));
-        g.drawRect(x + 10, y + 44, w - 21, 119);
+        int fw = w - 21;
+        Art.draw(g, "ui/thumbnail-frame-" + fw, x + 10, y + 44);
         Fonts.outlined(g, App.levelName(levelId), Fonts.f24, x + w / 2.0, y + 186, 0x2A2D33, 0xFFFDF5);
         Double best = app.save.bestGrade.get(levelId);
         String gradeText = best == null ? "Chưa thi" : "Điểm cao nhất: " + ResultsScreen.format(best);
@@ -120,8 +119,7 @@ final class LevelSelectScreen implements Screen {
         int taken = app.save.coinsTaken(levelId).size();
         Fonts.outlined(g, "Điểm cộng nhặt được: " + taken + "/5", Fonts.f12, x + w / 2.0, y + 240, 0x2A2D33, 0xFFFDF5);
         if (app.save.levelsCleared.contains(levelId)) {
-            g.setColor(new Color(CampusArt.HUST_RED));
-            g.fillRect(x + w - 78, y + h - 34, 70, 24);
+            Art.fill(g, 0xFF000000 | CampusArt.HUST_RED, x + w - 78, y + h - 34, 70, 24);
             Fonts.outlined(g, "QUA MÔN", Fonts.f12, x + w - 43, y + h - 23, 0xFFFFFF, CampusArt.HUST_RED);
         }
     }
@@ -174,8 +172,7 @@ final class LevelSelectScreen implements Screen {
         // What the highlighted difficulty means, at the bottom of the board.
         boolean onDifficulty = items[popupIndex].startsWith("Độ khó");
         if (onDifficulty) {
-            g.setColor(new Color(0x2A4634));
-            g.fillRect(256, 384, 448, 2);
+            Art.fill(g, 0xFF2A4634, 256, 384, 448, 2);
             String[] lines = difficultyNote();
             for (int i = 0; i < lines.length; i++) {
                 Fonts.outlined(g, lines[i], Fonts.f12, Screen.WIDTH / 2.0, 404 + i * 20, Ui.CHALK, Ui.INK);

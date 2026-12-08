@@ -1,7 +1,4 @@
-import java.awt.BasicStroke;
-import java.awt.Color;
 import java.awt.Graphics2D;
-import java.awt.Stroke;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -234,21 +231,16 @@ final class TaylorSnake extends Entity {
         if (lunge == Lunge.AIM) {
             // The line it is about to strike along.
             boolean blink = (int) (lungeT * 12) % 2 == 0;
-            g.setColor(new Color(blink ? 0xFFE066 : 0xF08A24));
+            int c = blink ? 0xFFE066 : 0xF08A24;
             double dx = targetX - headX, dy = targetY - headY, d = Math.max(1, Math.hypot(dx, dy));
-            for (double k = 40; k < d; k += 24) g.fillRect((int) (headX + dx / d * k - cameraX) - 3, (int) (headY + dy / d * k) - 3, 6, 6);
-            Stroke old = g.getStroke();
-            g.setStroke(new BasicStroke(3));
-            g.drawOval((int) (targetX - cameraX) - 26, (int) targetY - 26, 52, 52);
-            g.setStroke(old);
+            for (double k = 40; k < d; k += 24) Art.fill(g, 0xFF000000 | c, (int) (headX + dx / d * k - cameraX) - 3, (int) (headY + dy / d * k) - 3, 6, 6);
+            Art.draw(g, String.format("boss/taylor-target-%06x", c), (int) (targetX - cameraX) - 26, (int) targetY - 26);
             Fonts.outlined(g, "lim → x", Fonts.f12, headX - cameraX, headY - 50, 0xFFE066, Enemies.OUTLINE);
         }
         if (bare && head != null) {
             int w = 120, x0 = (int) (head.x - cameraX) - w / 2, y0 = (int) head.y - 62;
-            g.setColor(new Color(Enemies.OUTLINE));
-            g.fillRect(x0 - 2, y0 - 2, w + 4, 9);
-            g.setColor(new Color(0xE2402F));
-            g.fillRect(x0, y0, (int) (w * Math.max(0, head.health) / HEAD_HEALTH), 5);
+            Art.fill(g, 0xFF000000 | Enemies.OUTLINE, x0 - 2, y0 - 2, w + 4, 9);
+            Art.fill(g, 0xFFE2402F, x0, y0, (int) (w * Math.max(0, head.health) / HEAD_HEALTH), 5);
             if ((int) (clock * 3) % 2 == 0) Fonts.outlined(g, "↓ giẫm!", Fonts.f12, head.x - cameraX, y0 - 14, 0xFFE066, Enemies.OUTLINE);
         }
     }
@@ -285,31 +277,14 @@ final class TaylorSnake extends Entity {
             boolean target = snake.target() == this || isHead && snake.bare;
             int r = isHead ? 32 : 27;
             int body = isHead ? (snake.bare ? 0xE0533A : 0x2F9E6A) : target ? 0xF2C230 : 0x4CB884;
-            g.setColor(new Color(Enemies.OUTLINE));
-            g.fillOval(cx - r - 2, cy - r - 2, 2 * r + 4, 2 * r + 4);
-            g.setColor(new Color(flashing() ? 0xFFFFFF : body));
-            g.fillOval(cx - r, cy - r, 2 * r, 2 * r);
-            g.setColor(new Color(0xFFFFFF & CampusArt.lerp(body, 0xFFFFFF, 0.35)));
-            g.fillOval(cx - r / 2, cy - r + 4, r / 2, r / 3);
-            Fonts.outlined(g, label, label.length() <= 3 ? Fonts.f24 : Fonts.f12,
-                cx, cy + (isHead ? 8 : 0), 0xFFFFFF, Enemies.OUTLINE);
-            if (isHead) {
-                g.setColor(Color.WHITE);
-                g.fillRect(cx - 14, cy - 18, 9, 9);
-                g.fillRect(cx + 5, cy - 18, 9, 9);
-                g.setColor(new Color(Enemies.OUTLINE));
-                g.fillRect(cx - 11, cy - 15, 4, 4);
-                g.fillRect(cx + 8, cy - 15, 4, 4);
-                if ((int) (clock * 3) % 2 == 0) {
-                    g.setColor(new Color(0xE03A4A));
-                    g.fillRect(cx - 2, cy + r - 2, 4, 10);
-                    g.fillRect(cx - 6, cy + r + 6, 4, 4);
-                    g.fillRect(cx + 2, cy + r + 6, 4, 4);
-                }
+            boolean flash = flashing();
+            String text = label;
+            Art.draw(g, String.format("boss/taylor-%s-%06x-%s%s", isHead ? "head" : "term", flash ? 0xFFFFFF : body, Art.slug(text), flash ? "-flash" : ""), cx, cy);
+            if (isHead && (int) (clock * 3) % 2 == 0) {
+                Art.draw(g, "boss/taylor-tongue", cx, cy + r);
             }
             if (target && (int) (clock * 6) % 2 == 0) {
-                g.setColor(new Color(255, 255, 255, 120));
-                g.drawOval(cx - r - 6, cy - r - 6, 2 * r + 12, 2 * r + 12);
+                Art.draw(g, "boss/taylor-ring-" + r, cx, cy);
             }
         }
     }
@@ -359,14 +334,11 @@ final class TaylorSnake extends Entity {
         void render(Graphics2D g, double cameraX, double clock) {
             int cx = (int) Math.round(x - cameraX), cy = (int) Math.round(y);
             if (life < 1 && (int) (clock * 12) % 2 == 0) return;
-            Graphics2D r = (Graphics2D) g.create();
-            r.rotate(Math.sin(spin) * 0.4, cx, cy);
-            r.setColor(new Color(Enemies.OUTLINE));
-            r.fillRoundRect(cx - 22, cy - 16, 44, 32, 10, 10);
-            r.setColor(new Color(flashing() ? 0xFFFFFF : 0x4CB884));
-            r.fillRoundRect(cx - 20, cy - 14, 40, 28, 8, 8);
-            Fonts.outlined(r, label, label.length() <= 2 ? Fonts.f24 : Fonts.f12, cx, cy, 0xFFFFFF, Enemies.OUTLINE);
-            r.dispose();
+            // Wobbling, in tilt steps small enough that its corners move at most a unit.
+            int steps = Art.turnSteps(28), tilt = (int) Math.round(Math.sin(spin) * 0.4 / (2 * Math.PI) * steps);
+            boolean flash = flashing();
+            int most = (int) Math.ceil(0.4 / (2 * Math.PI) * steps) + 1;
+            Art.drawTurned(g, "boss/taylor-shard-" + Art.slug(label) + (flash ? "-flash" : ""), 2 * most + 1, tilt + most, cx, cy);
         }
     }
 }

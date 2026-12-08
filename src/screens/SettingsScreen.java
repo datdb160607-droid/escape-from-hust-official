@@ -1,4 +1,3 @@
-import java.awt.Color;
 import java.awt.Graphics2D;
 
 // Volumes, full screen, the squared-paper filter, and a way to the key bindings
@@ -66,8 +65,7 @@ final class SettingsScreen implements Screen {
             int y = 150 + i * 50;
             boolean on = i == index;
             if (on) {
-                g.setColor(new Color(255, 255, 255, 30));
-                g.fillRect(190, y - 24, 580, 40);
+                Art.fill(g, 0x1EFFFFFF, 190, y - 24, 580, 40);
                 Ui.pointer(g, 200 + (int) (Math.sin(clock * 8) * 3), y - 4, Ui.GOLD);
             }
             g.setFont(Fonts.f24);
@@ -88,10 +86,8 @@ final class SettingsScreen implements Screen {
 
     private void bar(Graphics2D g, int x, int y, int value) {
         for (int i = 0; i < 10; i++) {
-            g.setColor(new Color(Ui.INK));
-            g.fillRect(x + i * 17, y, 14, 22);
-            g.setColor(new Color(i < value ? Ui.GOLD : 0x3A3F45));
-            g.fillRect(x + i * 17 + 2, y + 2, 10, 18);
+            Art.fill(g, 0xFF000000 | Ui.INK, x + i * 17, y, 14, 22);
+            Art.fill(g, 0xFF000000 | (i < value ? Ui.GOLD : 0x3A3F45), x + i * 17 + 2, y + 2, 10, 18);
         }
         Fonts.outlined(g, String.valueOf(value), Fonts.f24, x + 190, y + 10, Ui.CHALK, Ui.INK);
     }

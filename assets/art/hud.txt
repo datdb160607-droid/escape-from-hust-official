@@ -1,0 +1,8 @@
+hud/heart-cd1628 119 0 27 24 0 0
+hud/coin 162 0 18 18 0 0
+hud/warning-empty 40 0 22 26 2 2
+hud/warning-given 18 0 22 26 2 2
+hud/progress-boss 89 0 30 24 0 0
+hud/progress-marker 146 0 16 22 0 0
+hud/heart-4a3a3e 62 0 27 24 0 0
+hud/card-full 0 0 18 34 0 0

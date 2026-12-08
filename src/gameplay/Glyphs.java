@@ -45,13 +45,29 @@ final class Glyphs {
 
     private Glyphs() {}
 
-    static int width(String[] glyph) {
-        return glyph[0].length();
+    private static String name(String[] glyph) {
+        if (glyph == PLUS) return "plus";
+        if (glyph == TIMES) return "times";
+        if (glyph == INTEGRAL) return "integral";
+        if (glyph == PI) return "pi";
+        if (glyph == EQUALS) return "equals";
+        if (glyph == SIGMA) return "sigma";
+        return "glyph" + java.util.Arrays.hashCode(glyph);
     }
 
+    // The glyph as a sprite, its top-left at the rounded left and top edges.
     static void draw(Graphics2D g, String[] glyph, double cx, double cy, double px, int fill, int outline) {
         int w = glyph[0].length(), h = glyph.length;
         double left = cx - w * px / 2, top = cy - h * px / 2;
+        int lx = (int) Math.round(left), ty = (int) Math.round(top);
+        int margin = (int) Math.ceil(px * 2);
+        String key = String.format("glyph/%s-%s-%06x-%s", name(glyph), px == Math.rint(px) ? String.valueOf((int) px) : String.valueOf(px),
+            fill & 0xFFFFFF, outline < 0 ? "none" : String.format("%06x", outline & 0xFFFFFF));
+        Art.draw(g, key, lx, ty);
+    }
+
+    private static void paint(Graphics2D g, String[] glyph, double left, double top, double px, int fill, int outline) {
+        int w = glyph[0].length(), h = glyph.length;
         if (outline >= 0) {
             g.setColor(new Color(outline));
             for (int r = 0; r < h; r++)

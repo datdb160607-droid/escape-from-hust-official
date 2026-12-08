@@ -1,4 +1,3 @@
-import java.awt.Color;
 import java.awt.Graphics2D;
 import java.util.ArrayList;
 import java.util.List;
@@ -124,10 +123,6 @@ final class MatrixBoss extends Entity {
         for (Tile t : tiles) t.flash = 0.2;
     }
 
-    boolean started() {
-        return started;
-    }
-
     @Override
     void render(Graphics2D g, double cameraX, double clock) {
         if (!started || finished || tiles.isEmpty()) return;
@@ -135,20 +130,8 @@ final class MatrixBoss extends Entity {
         int l = (int) Math.round(centerX - SPACING * 1.5 - 22 - cameraX), r = (int) Math.round(centerX + SPACING * 1.5 + 22 - cameraX);
         int t = (int) Math.round(centerY - SPACING * 1.5 - 8), b = (int) Math.round(centerY + SPACING * 1.5 + 8);
         int c = ringWindup > 0 && (int) (ringWindup * 20) % 2 == 0 ? 0xFFFFFF : 0xF3C309;
-        for (int side = 0; side < 2; side++) {
-            int x = side == 0 ? l : r - 10;
-            g.setColor(new Color(Enemies.OUTLINE));
-            g.fillRect(x - 2, t - 2, 14, b - t + 4);
-            g.setColor(new Color(c));
-            g.fillRect(x, t, 10, b - t);
-            int lip = side == 0 ? x : x - 18;
-            g.setColor(new Color(Enemies.OUTLINE));
-            g.fillRect(lip - 2, t - 2, 32, 14);
-            g.fillRect(lip - 2, b - 12, 32, 14);
-            g.setColor(new Color(c));
-            g.fillRect(lip, t, 28, 10);
-            g.fillRect(lip, b - 10, 28, 10);
-        }
+        int w = r - l, h = b - t;
+        Art.draw(g, String.format("boss/matrix-brackets-%dx%d-%06x", w, h, c), l, t);
     }
 
     // One number of the matrix
@@ -191,19 +174,11 @@ final class MatrixBoss extends Entity {
         @Override
         void render(Graphics2D g, double cameraX, double clock) {
             int cx = (int) Math.round(x - cameraX), cy = (int) Math.round(y);
-            g.setColor(new Color(Enemies.OUTLINE));
-            g.fillRect(cx - 28, cy - 28, 56, 56);
             int face = flashing() || flash > 0 ? 0xFFFFFF : (dropping ? 0xF2B8A0 : 0xF4EBD0);
-            g.setColor(new Color(face));
-            g.fillRect(cx - 25, cy - 25, 50, 50);
-            g.setColor(new Color(0xD8CBA6));
-            g.fillRect(cx - 25, cy + 19, 50, 6);
             // Cracks as it loses health.
             double hurt = 1 - health / TILE_HEALTH;
-            g.setColor(new Color(0x8C7B5A));
-            if (hurt > 0.33) g.fillRect(cx - 18, cy - 20, 3, 14);
-            if (hurt > 0.66) g.fillRect(cx + 10, cy + 4, 12, 3);
-            Fonts.outlined(g, String.valueOf(value), Fonts.f36, cx, cy - 4, 0xCD1628, Enemies.OUTLINE);
+            int cracks = hurt > 0.66 ? 2 : hurt > 0.33 ? 1 : 0;
+            Art.draw(g, String.format("boss/matrix-tile-%d-%06x-%d", value, face, cracks), cx, cy);
         }
     }
 
@@ -234,10 +209,7 @@ final class MatrixBoss extends Entity {
         @Override
         void render(Graphics2D g, double cameraX, double clock) {
             int cx = (int) Math.round(x - cameraX), cy = (int) Math.round(y);
-            g.setColor(new Color(parryable ? 0xFF5FA8 : 0xF3C309));
-            g.fillOval(cx - 15, cy - 15, 30, 30);
-            Fonts.outlined(g, String.valueOf(value), Fonts.f24, cx, cy - 2,
-                parryable ? 0xFFFFFF : 0xCD1628, Enemies.OUTLINE);
+            Art.draw(g, "boss/matrix-number-" + value + (parryable ? "-pink" : ""), cx, cy);
         }
     }
 }

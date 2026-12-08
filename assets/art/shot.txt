@@ -1,0 +1,2 @@
+shot/glow-e8a21c-26 68 0 27 27 0 0
+shot/glow-e8a21c-67 0 0 68 68 0 0

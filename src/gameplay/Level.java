@@ -137,11 +137,6 @@ final class Level {
         return false;
     }
 
-    boolean waterAt(double x) {
-        for (Span s : water) if (x >= s.left() && x <= s.right()) return true;
-        return false;
-    }
-
     boolean groundUnder(double x) {
         for (Span span : ground) {
             if (x >= span.left() - 6 && x <= span.right() + 6) {

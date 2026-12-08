@@ -12,16 +12,9 @@ $build = Join-Path $root "build"
 if (Test-Path $build) { Remove-Item -Recurse -Force $build }
 New-Item -ItemType Directory -Force "$build\classes", "$build\input" | Out-Null
 
-# Compile and copy the game's sprite sheets, fonts and licences.
+# Compile and copy all game assets (sprite sheets, art, fonts and licences).
 & "$jdk\javac.exe" -encoding UTF-8 --release 25 -d "$build\classes" (Get-ChildItem src -Recurse -Filter *.java).FullName
-foreach ($f in @("hero\hust-p1.png", "hero\raised-aim.png", "hero\side-run.png",
-                 "fonts\fusion-pixel-12px-proportional-latin.ttf",
-                 "fonts\fusion-pixel-8px-proportional-latin.ttf", "fonts\OFL.txt", "CREDITS.md")) {
-    $src = Join-Path "assets" $f
-    $dst = Join-Path "$build\classes\assets" $f
-    New-Item -ItemType Directory -Force (Split-Path $dst) | Out-Null
-    Copy-Item $src $dst
-}
+Copy-Item -Recurse "assets" "$build\classes\assets"
 & "$jdk\jar.exe" --create --file "$build\input\escape-from-hust.jar" --main-class Main -C "$build\classes" .
 & "$jdk\java.exe" tools\MakeIcon.java "$build\escape-from-hust.ico"
 

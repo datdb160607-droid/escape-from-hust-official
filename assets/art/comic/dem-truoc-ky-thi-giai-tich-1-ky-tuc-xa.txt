@@ -1,0 +1,6 @@
+comic/dem-truoc-ky-thi-giai-tich-1-ky-tuc-xa/page1-panel1-caption 0 177 560 28 2 2
+comic/dem-truoc-ky-thi-giai-tich-1-ky-tuc-xa/page1-panel2-bubble1 0 0 360 149 10 -17
+comic/dem-truoc-ky-thi-giai-tich-1-ky-tuc-xa/page2-panel1-caption 0 149 560 28 2 2
+comic/dem-truoc-ky-thi-giai-tich-1-ky-tuc-xa/page2-panel2-bubble1 360 0 348 136 4 -30
+comic/dem-truoc-ky-thi-giai-tich-1-ky-tuc-xa/page3-panel1-bubble1 708 0 236 126 -107 -30
+comic/dem-truoc-ky-thi-giai-tich-1-ky-tuc-xa/page3-panel2-caption 560 149 450 28 2 2

@@ -1,4 +1,3 @@
-import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.event.KeyEvent;
 
@@ -68,8 +67,7 @@ final class ControlsScreen implements Screen {
             int y = 116 + i * 30;
             boolean on = i == index;
             if (on) {
-                g.setColor(new Color(255, 255, 255, 30));
-                g.fillRect(196, y - 18, 568, 30);
+                Art.fill(g, 0x1EFFFFFF, 196, y - 18, 568, 30);
                 Ui.pointer(g, 206, y - 3, Ui.GOLD);
             }
             if (i < ACTIONS.length) {

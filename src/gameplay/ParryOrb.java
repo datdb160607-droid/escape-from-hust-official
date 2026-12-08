@@ -1,4 +1,3 @@
-import java.awt.Color;
 import java.awt.Graphics2D;
 
 // A pink "=" sphere floating in the air
@@ -31,18 +30,12 @@ final class ParryOrb extends Entity {
         if (hidden > 0) {
             // A faint ring shows where it will come back.
             if (hidden < 0.6) {
-                g.setColor(new Color(0xFF5FA8));
                 int r = (int) (18 * (1 - hidden / 0.6));
-                g.drawOval(cx - r, cy - r, r * 2, r * 2);
+                Art.draw(g, "parry-orb-ring-" + r, cx, cy);
             }
             return;
         }
-        g.setColor(new Color(0x8E1F55));
-        g.fillOval(cx - 20, cy - 20, 40, 40);
-        g.setColor(new Color(0xFF5FA8));
-        g.fillOval(cx - 17, cy - 17, 34, 34);
-        g.setColor(new Color(0xFFB3D6));
-        g.fillOval(cx - 11, cy - 13, 10, 8);
+        Art.draw(g, "parry-orb", cx, cy);
         Glyphs.draw(g, Glyphs.EQUALS, cx, cy + 1, 3, 0xFFFFFF, -1);
     }
 }

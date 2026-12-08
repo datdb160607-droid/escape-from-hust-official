@@ -1,7 +1,4 @@
-import java.awt.BasicStroke;
-import java.awt.Color;
 import java.awt.Graphics2D;
-import java.awt.Stroke;
 
 // Màn 2's calculus monsters: lim →, ε swarms, parabola hoppers, dy/dx drones and 0/0
 final class Enemies2 {
@@ -55,21 +52,11 @@ final class Enemies2 {
         void render(Graphics2D g, double cameraX, double clock) {
             double shake = state >= 0 && state < WARN ? Math.sin(clock * 70) * 2 : 0;
             int cx = (int) Math.round(x - cameraX + shake), cy = (int) Math.round(y);
-            g.setColor(new Color(OUTLINE));
-            g.fillRoundRect(cx - 28, cy - 24, 56, 48, 10, 10);
-            g.setColor(new Color(flashing() ? 0xFFFFFF : 0xE07A3A));
-            g.fillRoundRect(cx - 26, cy - 22, 52, 44, 8, 8);
-            Fonts.outlined(g, "lim", Fonts.f24, cx, cy - 6, 0xFFFFFF, OUTLINE);
-            // The arrow it is named after, pointing where it will go.
-            g.setColor(new Color(0xFFF2C8));
-            int ay = cy + 12;
-            g.fillRect(cx - 14, ay - 2, 28, 4);
-            g.fillPolygon(new int[]{cx + dir * 20, cx + dir * 10, cx + dir * 10}, new int[]{ay, ay - 7, ay + 7}, 3);
+            boolean flash = flashing();
+            Art.draw(g, "enemy/lim-" + dir + (flash ? "-flash" : ""), cx, cy);
             eyes(g, cx, cy - 32, dir);
             if (state >= 0 && state < WARN && (int) (clock * 12) % 2 == 0) {
-                g.setColor(new Color(255, 80, 60, 150));
-                g.fillRect((int) Math.min(x, targetX) - (int) cameraX, (int) feet() - 3,
-                    (int) Math.abs(targetX - x), 3);
+                Art.fill(g, 0x96FF503C, (int) Math.min(x, targetX) - (int) cameraX, (int) feet() - 3, (int) Math.abs(targetX - x), 3);
             }
             drawFlash(g, cameraX);
         }
@@ -100,9 +87,8 @@ final class Enemies2 {
         @Override
         void render(Graphics2D g, double cameraX, double clock) {
             int cx = (int) Math.round(x - cameraX), cy = (int) Math.round(y);
-            Fonts.outlined(g, "ε", Fonts.f36, cx, cy, flashing() ? 0xFFFFFF : 0x7CE8FF, OUTLINE);
-            g.setColor(Color.WHITE);
-            g.fillRect(cx - 2, cy - 4, 3, 3);
+            boolean flash = flashing();
+            Art.draw(g, "enemy/epsilon" + (flash ? "-flash" : ""), cx, cy);
         }
     }
 
@@ -147,24 +133,17 @@ final class Enemies2 {
             int cx = (int) Math.round(x - cameraX), cy = (int) Math.round(y);
             if (grounded && aim >= 0) {
                 // The arc it is about to follow, and where it lands.
-                g.setColor(new Color(150, 255, 170, 160));
                 double vx0 = (landX - x) / AIR, vy0 = -GRAVITY * AIR / 2;
                 for (int i = 1; i < 18; i++) {
                     double t = AIR * i / 18;
                     int px = (int) (x + vx0 * t - cameraX), py = (int) (feet() - 14 + vy0 * t + GRAVITY * t * t / 2);
-                    g.fillRect(px - 2, py - 2, 4, 4);
+                    Art.fill(g, 0xA096FFAA, px - 2, py - 2, 4, 4);
                 }
-                g.setColor(new Color(255, 80, 60, 180));
-                g.drawOval((int) (landX - cameraX) - 22, (int) feet() - 5, 44, 10);
+                Art.draw(g, "enemy/parabola-landing", (int) (landX - cameraX) - 22, (int) feet() - 5);
             }
             int squash = grounded && aim > AIM * 0.6 ? 4 : 0;
-            Stroke old = g.getStroke();
-            for (int pass = 0; pass < 2; pass++) {
-                g.setStroke(new BasicStroke(pass == 0 ? 15 : 9, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                g.setColor(new Color(pass == 0 ? OUTLINE : flashing() ? 0xFFFFFF : 0x5CCB7A));
-                g.drawArc(cx - 20, cy - 34 + squash, 40, 44 - squash, 180, 180);
-            }
-            g.setStroke(old);
+            boolean flash = flashing();
+            Art.draw(g, "enemy/parabola-" + squash + (flash ? "-flash" : ""), cx, cy);
             eyes(g, cx, cy - 2 + squash, (int) Math.signum(vx));
         }
     }
@@ -221,24 +200,14 @@ final class Enemies2 {
         void render(Graphics2D g, double cameraX, double clock) {
             int cx = (int) Math.round(x - cameraX), cy = (int) Math.round(y);
             if (aiming) {
-                g.setColor(new Color(255, 230, 120, 170));
                 for (int i = 2; i < 30; i++) {
-                    if (i % 2 == 0) g.fillRect((int) (cx + aimDx * i * 14) - 2, (int) (cy + aimDy * i * 14) - 2, 4, 4);
+                    if (i % 2 == 0) Art.fill(g, 0xAAFFE678, (int) (cx + aimDx * i * 14) - 2, (int) (cy + aimDy * i * 14) - 2, 4, 4);
                 }
             }
-            g.setColor(new Color(OUTLINE));
-            g.fillRoundRect(cx - 28, cy - 20, 56, 40, 12, 12);
-            g.setColor(new Color(flashing() ? 0xFFFFFF : 0x6F5BD6));
-            g.fillRoundRect(cx - 26, cy - 18, 52, 36, 10, 10);
-            Fonts.outlined(g, "dy", Fonts.f12, cx, cy - 8, 0xFFFFFF, OUTLINE);
-            g.setColor(Color.WHITE);
-            g.fillRect(cx - 10, cy - 1, 20, 2);
-            Fonts.outlined(g, "dx", Fonts.f12, cx, cy + 9, 0xFFFFFF, OUTLINE);
             // Little propeller.
             int spin = (int) (clock * 20) % 2;
-            g.setColor(new Color(0xB5A8F2));
-            g.fillRect(cx - (spin == 0 ? 18 : 6), cy - 26, spin == 0 ? 36 : 12, 3);
-            g.fillRect(cx - 1, cy - 24, 2, 5);
+            boolean flash = flashing();
+            Art.draw(g, "enemy/dydx-" + spin + (flash ? "-flash" : ""), cx, cy);
         }
     }
 
@@ -281,17 +250,8 @@ final class Enemies2 {
             int cx = (int) Math.round(x - cameraX), top = (int) Math.round(y - halfHeight);
             int step = (int) (age * 8) % 2;
             int body = parryable ? 0xFF5FA8 : 0xC9A0F0;
-            g.setColor(new Color(OUTLINE));
-            g.fillRect(cx - 12, top + 66, 6, 10 - step * 4);
-            g.fillRect(cx + 6, top + 66, 6, 6 + step * 4);
-            g.fillRect(cx - 22, top - 2, 44, 70);
-            g.setColor(new Color(flashing() ? 0xFFFFFF : body));
-            g.fillRect(cx - 20, top, 40, 66);
-            Fonts.outlined(g, "0", Fonts.f24, cx, top + 14, 0xFFFFFF, OUTLINE);
-            g.setColor(new Color(OUTLINE));
-            g.fillRect(cx - 14, top + 30, 28, 4);
-            Fonts.outlined(g, "0", Fonts.f24, cx, top + 50, 0xFFFFFF, OUTLINE);
-            Fonts.outlined(g, "?", Fonts.f12, cx + 14, top - 8, 0xFFFFFF, OUTLINE);
+            boolean flash = flashing();
+            Art.draw(g, "enemy/zero-over-zero-" + step + (parryable ? "-pink" : "") + (flash ? "-flash" : ""), cx, top);
         }
     }
 }

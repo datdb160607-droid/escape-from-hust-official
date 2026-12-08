@@ -38,10 +38,13 @@ final class ComicScreen implements Screen {
     private double pageClock;
     private boolean done;
 
+    private final String name;
+
     ComicScreen(App app, List<Page> pages, Runnable onDone) {
         this.app = app;
         this.pages = pages;
         this.onDone = onDone;
+        this.name = comicName(pages);
     }
 
     @Override
@@ -73,52 +76,78 @@ final class ComicScreen implements Screen {
         onDone.run();
     }
 
+    // A name for this comic's pictures: from its first line of text.
+    private static String comicName(List<Page> pages) {
+        for (Page p : pages)
+            for (Panel panel : p.panels()) {
+                String text = panel.caption() != null ? panel.caption() : panel.bubbles().isEmpty() ? null : panel.bubbles().get(0).text();
+                if (text != null) {
+                    String slug = Art.slug(text);
+                    return slug.length() > 40 ? slug.substring(0, 40) : slug;
+                }
+            }
+        return "comic";
+    }
+
+    // A panel's picture at a time on the clock, put together from its layers (see Comics).
+    private BufferedImage panelArt(Panel panel, double time) {
+        int w = panel.w() / CampusArt.PX, h = panel.h() / CampusArt.PX;
+        BufferedImage art = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        CampusArt.P p = new CampusArt.P(art);
+        Art.fill(p.g, 0xFFFFFFFF, 0, 0, w, h);
+        panel.art().paint(p, w, h, time);
+        p.done();
+        return art;
+    }
+
     @Override
     public void render(Graphics2D g) {
         // Off-white page with a halftone of dots.
-        g.setColor(new Color(0xF3EEDF));
-        g.fillRect(0, 0, Screen.WIDTH, Screen.HEIGHT);
-        g.setColor(new Color(0xE4DCC6));
-        for (int y = 0; y < Screen.HEIGHT; y += 12)
-            for (int x = (y / 12) % 2 * 6; x < Screen.WIDTH; x += 12) g.fillRect(x, y, 2, 2);
+        Art.draw(g, "comic/page", 0, 0);
         List<Panel> panels = pages.get(page).panels();
         for (int i = 0; i < panels.size(); i++) {
             double t = pageClock - i * PANEL_DELAY;
             if (t < 0) break;
-            drawPanel(g, panels.get(i), t);
+            drawPanel(g, page, i, panels.get(i), t);
         }
         // Page dots and the hint.
         for (int i = 0; i < pages.size(); i++) {
-            g.setColor(new Color(i == page ? Ui.INK : 0xC9C0A8));
-            g.fillRect(Screen.WIDTH / 2 - pages.size() * 9 + i * 18, Screen.HEIGHT - 20, 10, 10);
+            Art.fill(g, i == page ? 0xFF000000 | Ui.INK : 0xFFC9C0A8, Screen.WIDTH / 2 - pages.size() * 9 + i * 18, Screen.HEIGHT - 20, 10, 10);
         }
         if ((int) (clock * 2) % 2 == 0) {
             Fonts.outlined(g, Controls.text("{JUMP}: tiếp   Esc: bỏ qua"), Fonts.f12, Screen.WIDTH - 90, Screen.HEIGHT - 14, 0x6A6558, 0xF3EEDF);
         }
     }
 
-    private void drawPanel(Graphics2D g, Panel panel, double t) {
+    private void drawPanel(Graphics2D g, int pageIndex, int panelIndex, Panel panel, double t) {
         double pop = Math.min(1, t / 0.18);
         Composite old = g.getComposite();
         g.setComposite(AlphaComposite.SrcOver.derive((float) pop));
         int x = panel.x(), y = panel.y() + (int) ((1 - pop) * 14), w = panel.w(), h = panel.h();
         // Black border with a slight drop shadow.
-        g.setColor(new Color(0, 0, 0, 60));
-        g.fillRect(x + 5, y + 5, w, h);
-        g.setColor(new Color(Ui.INK));
-        g.fillRect(x - 4, y - 4, w + 8, h + 8);
-        BufferedImage art = new BufferedImage(w / CampusArt.PX, h / CampusArt.PX, BufferedImage.TYPE_INT_ARGB);
-        CampusArt.P p = new CampusArt.P(art);
-        p.rect(0, 0, art.getWidth(), art.getHeight(), 0xFFFFFF);
-        panel.art().paint(p, art.getWidth(), art.getHeight(), clock);
-        p.done();
+        Art.fill(g, 0x3C000000, x + 5, y + 5, w, h);
+        Art.fill(g, 0xFF000000 | Ui.INK, x - 4, y - 4, w + 8, h + 8);
         AffineTransform tr = new AffineTransform();
         tr.translate(x, y);
         tr.scale(CampusArt.PX, CampusArt.PX);
-        g.drawImage(art, tr, null);
-        if (panel.caption() != null) caption(g, panel.caption(), x, y, w);
+        g.drawImage(panelArt(panel, clock), tr, null);
+        String key = "comic/" + name + "/page" + (pageIndex + 1) + "-panel" + (panelIndex + 1);
+        if (panel.caption() != null) {
+            int lines = Ui.wrap(g, panel.caption(), Fonts.f12, w - 40).size();
+            Art.draw(g, key + "-caption", x, y);
+        }
         for (int i = 0; i < panel.bubbles().size(); i++) {
-            if (t > 0.25 + i * 0.35) bubble(g, panel.bubbles().get(i), x, y);
+            if (t > 0.25 + i * 0.35) {
+                Bubble b = panel.bubbles().get(i);
+                // The bubble's box (with room for a shout's spikes) and its tail, relative to the panel corner.
+                List<String> lines = Ui.wrap(g, b.text(), Fonts.f24, 300);
+                int width = 0;
+                for (String l : lines) width = Math.max(width, g.getFontMetrics(Fonts.f24).stringWidth(l));
+                int bw = width + 26, bh = lines.size() * 26 + 14;
+                int left = (int) Math.min(b.x() - bw / 2.0 - 20, b.tailX() - 6), top = (int) Math.min(b.y() - bh / 2.0 - 20, b.tailY() - 8);
+                int right = (int) Math.max(b.x() + bw / 2.0 + 20, b.tailX() + 6), bottom = (int) Math.max(b.y() + bh / 2.0 + 20, b.tailY() + 6);
+                Art.draw(g, key + "-bubble" + (i + 1), x, y);
+            }
         }
         g.setComposite(old);
     }
@@ -136,47 +165,6 @@ final class ComicScreen implements Screen {
             g.setFont(Fonts.f12);
             g.setColor(new Color(0x2A2D33));
             g.drawString(lines.get(i), x + 8, y + 16 + i * 16);
-        }
-    }
-
-    private static void bubble(Graphics2D g, Bubble b, int px, int py) {
-        List<String> lines = Ui.wrap(g, b.text(), Fonts.f24, 300);
-        int width = 0;
-        for (String l : lines) width = Math.max(width, g.getFontMetrics(Fonts.f24).stringWidth(l));
-        int bw = width + 26, bh = lines.size() * 26 + 14;
-        int bx = (int) (px + b.x() - bw / 2.0), by = (int) (py + b.y() - bh / 2.0);
-        int tx = (int) (px + b.tailX()), ty = (int) (py + b.tailY());
-        int cx = bx + bw / 2;
-        int[] tailX = {cx - 10, cx + 10, tx}, tailY = {by + bh / 2, by + bh / 2, ty};
-        g.setColor(new Color(Ui.INK));
-        if (b.shout()) {
-            // Spiky outline for shouting.
-            java.awt.Polygon burst = new java.awt.Polygon();
-            for (int i = 0; i < 24; i++) {
-                double a = i * Math.PI / 12;
-                double rx = bw / 2.0 + (i % 2 == 0 ? 16 : 4), ry = bh / 2.0 + (i % 2 == 0 ? 14 : 4);
-                burst.addPoint((int) (cx + Math.cos(a) * rx), (int) (by + bh / 2.0 + Math.sin(a) * ry));
-            }
-            g.fillPolygon(tailX, tailY, 3);
-            g.fillPolygon(burst);
-            g.setColor(Color.WHITE);
-            java.awt.Polygon inner = new java.awt.Polygon();
-            for (int i = 0; i < 24; i++) {
-                double a = i * Math.PI / 12;
-                double rx = bw / 2.0 + (i % 2 == 0 ? 12 : 1), ry = bh / 2.0 + (i % 2 == 0 ? 10 : 1);
-                inner.addPoint((int) (cx + Math.cos(a) * rx), (int) (by + bh / 2.0 + Math.sin(a) * ry));
-            }
-            g.fillPolygon(inner);
-        } else {
-            g.fillPolygon(tailX, tailY, 3);
-            g.fillRoundRect(bx - 3, by - 3, bw + 6, bh + 6, 22, 22);
-            g.setColor(Color.WHITE);
-            g.fillRoundRect(bx, by, bw, bh, 18, 18);
-            int[] innerX = {cx - 7, cx + 7, tx + (tx < cx ? 3 : -3)}, innerY = {by + bh - 4, by + bh - 4, ty - 4};
-            if (ty > by + bh) g.fillPolygon(innerX, innerY, 3);
-        }
-        for (int i = 0; i < lines.size(); i++) {
-            Fonts.outlined(g, lines.get(i), Fonts.f24, cx, by + 16 + i * 26, 0x1E2026, 0xFFFFFF);
         }
     }
 }

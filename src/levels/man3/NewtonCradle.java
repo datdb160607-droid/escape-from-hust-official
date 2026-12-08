@@ -1,7 +1,4 @@
-import java.awt.BasicStroke;
-import java.awt.Color;
 import java.awt.Graphics2D;
-import java.awt.Stroke;
 
 // Mini-boss "Con lắc Newton": five steel balls on a carriage that runs along a ceiling rail
 final class NewtonCradle extends Entity {
@@ -393,12 +390,12 @@ final class NewtonCradle extends Entity {
         boolean blink = (int) (t * 10) % 2 == 0;
         // The red path of the ball about to be let go.
         if (state == State.RAISE) {
-            g.setColor(new Color(255, 80, 60, blink ? 190 : 110));
+            int c = blink ? 0xBEFF503C : 0x6EFF503C;
             int end = side < 0 ? 0 : 4;
             double len = move == Move.LONG ? LONG : LENGTH;
             for (double a = 0; a <= AMPLITUDE; a += 0.08) {
                 double px = pivot(end) + side * Math.sin(a) * len, py = PIVOT_Y + Math.cos(a) * len;
-                g.fillRect((int) (px - cameraX) - 3, (int) py - 3, 6, 6);
+                Art.fill(g, c, (int) (px - cameraX) - 3, (int) py - 3, 6, 6);
             }
         }
         for (int i = 0; i < 5; i++) {
@@ -408,62 +405,41 @@ final class NewtonCradle extends Entity {
                 strings(g, px, (int) (b.x - cameraX), (int) b.y);
             } else {
                 // A snapped string dangling from the bar.
-                g.setColor(new Color(0x5C636C));
-                g.drawLine(px - 12, (int) PIVOT_Y, px - 4, (int) PIVOT_Y + 50);
-                g.drawLine(px + 12, (int) PIVOT_Y, px + 6, (int) PIVOT_Y + 44);
+                Art.draw(g, "boss/cradle-snapped-string", px, (int) PIVOT_Y);
             }
             if (b.free && b.mode == Ball.WARN && b.timer > -0.1) {
                 // Red shadow where it will land.
                 int sw = (int) (20 + 30 * Math.min(1, Math.max(0, b.timer) / DROP_WARN));
-                g.setColor(new Color(255, 60, 50, blink ? 170 : 100));
-                g.fillOval((int) (b.x - cameraX) - sw, (int) Level.GROUND_Y - 6, sw * 2, 12);
+                Art.draw(g, "boss/cradle-shadow-" + sw + (blink ? "-bright" : ""), (int) (b.x - cameraX) - sw, (int) Level.GROUND_Y - 6);
             }
         }
         int w = 300, x0 = (int) (railX - cameraX) - w / 2;
-        g.setColor(new Color(Enemies.OUTLINE));
-        g.fillRect(x0 - 2, (int) PIVOT_Y - 42, w + 4, 10);
-        g.setColor(new Color(0xE2402F));
-        g.fillRect(x0, (int) PIVOT_Y - 40, (int) (w * Math.max(0, hp) / MAX_HEALTH), 6);
+        Art.fill(g, 0xFF000000 | Enemies.OUTLINE, x0 - 2, (int) PIVOT_Y - 42, w + 4, 10);
+        Art.fill(g, 0xFFE2402F, x0, (int) PIVOT_Y - 40, (int) (w * Math.max(0, hp) / MAX_HEALTH), 6);
     }
 
     private void drawRail(Graphics2D g, double cameraX, double clock) {
         int railY = (int) Level3Art.CEILING_Y + 6;
         int l = (int) (arenaLeft + 40 - cameraX), r = (int) (arenaLeft + Screen.WIDTH - 40 - cameraX);
-        g.setColor(new Color(Enemies.OUTLINE));
-        g.fillRect(l, railY - 2, r - l, 8);
-        g.setColor(new Color(0xF3C309));
-        for (int x = l; x < r; x += 40) g.fillRect(x, railY, 20, 4);
+        int rw = r - l;
+        Art.draw(g, "boss/cradle-rail-" + rw, l, railY);
         int cl = (int) (pivot(0) - cameraX) - 60, cr = (int) (pivot(4) - cameraX) + 60, y = (int) PIVOT_Y;
-        g.setColor(new Color(Enemies.OUTLINE));
-        g.fillRect(cl, y - 10, cr - cl, 14);
-        g.fillRect(cl + 20, railY, 8, y - railY);
-        g.fillRect(cr - 28, railY, 8, y - railY);
-        // Wheels on the rail.
+        int cw = cr - cl;
+        // The carriage, its wheels turning on the rail.
         int spin = (int) (railX / 6) % 2;
-        for (int wx : new int[]{cl + 24, cr - 24}) {
-            g.fillOval(wx - 8, railY - 6, 16, 16);
-            g.setColor(new Color(spin == 0 ? 0x9AA2AA : 0x6E747A));
-            g.fillOval(wx - 5, railY - 3, 10, 10);
-            g.setColor(new Color(Enemies.OUTLINE));
-        }
-        g.setColor(new Color(0xB9C2CA));
-        g.fillRect(cl + 2, y - 8, cr - cl - 4, 4);
-        g.setColor(new Color(0x7A848E));
-        g.fillRect(cl + 2, y - 4, cr - cl - 4, 4);
+        Art.draw(g, "boss/cradle-carriage-" + cw + "-" + spin, cl, y);
         // Arrows on the carriage while it is on the move.
         double d = railTarget - railX;
         if (Math.abs(d) > 8) {
             int dir = (int) Math.signum(d), ax = (cl + cr) / 2 + dir * ((int) (clock * 80) % 40);
-            g.setColor(new Color(0xFFE066));
-            g.fillPolygon(new int[]{ax - dir * 8, ax + dir * 8, ax - dir * 8}, new int[]{y - 22, y - 16, y - 10}, 3);
+            Art.draw(g, "boss/cradle-arrow" + (dir < 0 ? "-left" : ""), ax, y - 16);
         }
         Fonts.outlined(g, "p = mv", Fonts.f12, (cl + cr) / 2.0, y + 4, 0xFFFFFF, Enemies.OUTLINE);
     }
 
     private void strings(Graphics2D g, int px, int bx, int by) {
-        g.setColor(new Color(0x5C636C));
-        g.drawLine(px - 12, (int) PIVOT_Y, bx, by - (int) R + 4);
-        g.drawLine(px + 12, (int) PIVOT_Y, bx, by - (int) R + 4);
+        Art.line(g, 0xFF5C636C, px - 12, (int) PIVOT_Y, bx, by - (int) R + 4, 1);
+        Art.line(g, 0xFF5C636C, px + 12, (int) PIVOT_Y, bx, by - (int) R + 4, 1);
     }
 
     // One steel ball: shootable and harmful; hits go to the cradle's shared health
@@ -508,32 +484,16 @@ final class NewtonCradle extends Entity {
         static void drawBall(Graphics2D g, int cx, int cy, double spin, boolean face, boolean pink, boolean lit, boolean ghost, double clock) {
             int r = (int) R;
             int alpha = ghost ? 120 : 255;
-            g.setColor(new Color(0x1E, 0x1B, 0x24, alpha));
-            g.fillOval(cx - r - 2, cy - r - 2, 2 * r + 4, 2 * r + 4);
             int body = pink ? 0xFF5FA8 : lit ? 0xCFE6FF : 0x9AA6B2;
-            g.setColor(new Color((body >> 16) & 255, (body >> 8) & 255, body & 255, alpha));
-            g.fillOval(cx - r, cy - r, 2 * r, 2 * r);
-            g.setColor(new Color(255, 255, 255, ghost ? 60 : 150));
-            g.fillOval(cx - r / 2 - 6, cy - r / 2 - 6, r / 2, r / 3);
-            g.setColor(new Color(0x6E, 0x78, 0x84, alpha));
-            g.fillOval(cx + (int) (Math.cos(spin) * r * 0.6) - 4, cy + (int) (Math.sin(spin) * r * 0.6) - 4, 8, 8);
+            String look = (ghost ? "ghost-" : "") + (pink ? "pink" : lit ? "lit" : "steel");
+            Art.draw(g, "boss/cradle-ball-" + look, cx, cy);
+            Art.draw(g, "boss/cradle-ball-dot" + (ghost ? "-ghost" : ""), cx + (int) (Math.cos(spin) * r * 0.6) - 4, cy + (int) (Math.sin(spin) * r * 0.6) - 4);
             if (face) {
-                g.setColor(Color.WHITE);
-                g.fillRect(cx - 15, cy - 6, 11, 10);
-                g.fillRect(cx + 4, cy - 6, 11, 10);
-                g.setColor(new Color(Enemies.OUTLINE));
-                g.fillRect(cx - 11, cy - 3, 5, 5);
-                g.fillRect(cx + 7, cy - 3, 5, 5);
-                g.fillRect(cx - 17, cy - 11, 13, 3);
-                g.fillRect(cx + 4, cy - 11, 13, 3);
-                g.fillRect(cx - 8, cy + 12, 16, 3);
+                Art.draw(g, "boss/cradle-ball-face", cx, cy);
             }
             if (lit && !pink) {
-                Stroke old = g.getStroke();
-                g.setStroke(new BasicStroke(2));
-                g.setColor(new Color(120, 190, 255, (int) (clock * 8) % 2 == 0 ? 200 : 90));
-                g.drawOval(cx - r - 6, cy - r - 6, 2 * r + 12, 2 * r + 12);
-                g.setStroke(old);
+                boolean bright = (int) (clock * 8) % 2 == 0;
+                Art.draw(g, "boss/cradle-ball-glow" + (bright ? "-bright" : ""), cx, cy);
             }
         }
     }

@@ -1,0 +1,12 @@
+platform/graph-84 180 0 88 12 2 2
+platform/graph-point 268 0 6 6 0 0
+platform/laundry-trousers-c27bd8 20 0 20 26 10 4
+platform/laundry-trousers-f4f1e6 60 0 20 26 10 4
+platform/laundry-shirt-c27bd8 40 0 20 26 10 4
+platform/laundry-trousers-6cbf7a 140 0 20 26 10 4
+platform/laundry-shirt-f2c230 160 0 20 26 10 4
+platform/laundry-shirt-f4f1e6 0 0 20 26 10 4
+platform/laundry-shirt-6cbf7a 100 0 20 26 10 4
+platform/laundry-shirt-d95c5c 120 0 20 26 10 4
+platform/laundry-trousers-f2c230 80 0 20 26 10 4
+platform/limit-ghost 274 0 112 2 56 0

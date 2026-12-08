@@ -71,100 +71,15 @@ final class GameAssets {
     HeroFrame shootingFrame(int legRow, int legColumn, int torsoRow, int torsoColumn) {
         if (hero == null) return null;
         int key = ((legRow * 16 + legColumn) * 16 + torsoRow) * 16 + torsoColumn;
-        return shooting.computeIfAbsent(key, k -> combine(hero[legRow][legColumn], hero[torsoRow][torsoColumn]));
-    }
-
-    private static boolean jacket(int argb) {
-        int r = (argb >> 16) & 255, g = (argb >> 8) & 255;
-        return (argb >>> 24) != 0 && r > 110 && r > g + 50;
-    }
-
-    private static boolean skin(int argb) {
-        int r = (argb >> 16) & 255, g = (argb >> 8) & 255, b = argb & 255;
-        return (argb >>> 24) != 0 && r > 180 && g > 120 && b > 80 && r > b + 40;
-    }
-
-    // The arm's pixels below the waist: arm-coloured pixels joined to the arm at the waist line.
-    private static boolean[][] armBelowWaist(BufferedImage cell, int waist) {
-        boolean[][] seen = new boolean[HERO_CELL_HEIGHT][HERO_CELL_WIDTH];
-        java.util.ArrayDeque<int[]> queue = new java.util.ArrayDeque<>();
-        for (int x = 0; x < HERO_CELL_WIDTH && waist > 0; x++)
-            if (arm(cell.getRGB(x, waist - 1)) && waist < HERO_CELL_HEIGHT && arm(cell.getRGB(x, waist))) { seen[waist][x] = true; queue.add(new int[]{x, waist}); }
-        while (!queue.isEmpty()) {
-            int[] q = queue.poll();
-            for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
-                int nx = q[0] + d[0], ny = q[1] + d[1];
-                if (nx < 0 || ny < waist || nx >= HERO_CELL_WIDTH || ny >= HERO_CELL_HEIGHT || seen[ny][nx]) continue;
-                if (!arm(cell.getRGB(nx, ny))) continue;
-                seen[ny][nx] = true;
-                queue.add(new int[]{nx, ny});
-            }
-        }
-        return seen;
-    }
-
-    // Sleeve, its dark red outline, or the hand.
-    private static boolean arm(int argb) {
-        int r = (argb >> 16) & 255, g = (argb >> 8) & 255, b = argb & 255;
-        return jacket(argb) || skin(argb) || (argb >>> 24) != 0 && r > g + 20 && r > b && r <= 110;
-    }
-
-    private static boolean trousers(int argb) {
-        int r = (argb >> 16) & 255, g = (argb >> 8) & 255, b = argb & 255;
-        // Bluish black; the hair is a brownish black (more red than blue).
-        return (argb >>> 24) != 0 && r < 50 && g < 50 && b < 60 && b >= r;
-    }
-
-    // First row, below the shoulders, where the black trousers outnumber the red jacket.
-    private static int waist(BufferedImage cell) {
-        int start = -1;
-        for (int y = 0; y < HERO_CELL_HEIGHT && start < 0; y++)
-            for (int x = 0; x < HERO_CELL_WIDTH; x++) if (jacket(cell.getRGB(x, y))) { start = y + 8; break; }
-        for (int y = Math.max(0, start); y < HERO_CELL_HEIGHT; y++) {
-            int red = 0, black = 0;
-            for (int x = 0; x < HERO_CELL_WIDTH; x++) {
-                int p = cell.getRGB(x, y);
-                if (jacket(p)) red++;
-                else if (trousers(p)) black++;
-            }
-            if (black >= 6 && black > red) return y;
-        }
-        return HERO_CELL_HEIGHT / 2;
-    }
-
-    // Middle of the trousers' top rows: where the hips are.
-    private static double hips(BufferedImage cell, int waist) {
-        double sum = 0;
-        int n = 0;
-        for (int y = waist; y < Math.min(HERO_CELL_HEIGHT, waist + 4); y++)
-            for (int x = 0; x < HERO_CELL_WIDTH; x++) if (trousers(cell.getRGB(x, y))) { sum += x; n++; }
-        return n == 0 ? HERO_CELL_WIDTH / 2.0 : sum / n;
-    }
-
-    private static HeroFrame combine(HeroFrame legs, HeroFrame torso) {
-        BufferedImage low = legs.image(), high = torso.image();
-        int wl = waist(low), wh = waist(high);
-        int dx = (int) Math.round(hips(low, wl) - hips(high, wh)), dy = wl - wh;
-        boolean[][] reach = armBelowWaist(high, wh);
-        BufferedImage out = new BufferedImage(HERO_CELL_WIDTH, HERO_CELL_HEIGHT, BufferedImage.TYPE_INT_ARGB);
-        for (int y = wl; y < HERO_CELL_HEIGHT; y++)
-            for (int x = 0; x < HERO_CELL_WIDTH; x++) {
-                int p = low.getRGB(x, y);
-                if (y < wl + 32 && arm(p)) continue;            // the leg frame's own arm hanging by the hips
-                out.setRGB(x, y, p);
-            }
-        for (int y = 0; y < HERO_CELL_HEIGHT; y++)
-            for (int x = 0; x < HERO_CELL_WIDTH; x++) {
-                int p = high.getRGB(x, y), tx = x + dx, ty = y + dy;
-                if ((p >>> 24) == 0 || tx < 0 || tx >= HERO_CELL_WIDTH || ty < 0 || ty >= HERO_CELL_HEIGHT) continue;
-                if (y >= wh && !reach[y][x]) continue;           // below the waist only the arm comes along
-                out.setRGB(tx, ty, p);
-            }
-        int top = HERO_CELL_HEIGHT, bottom = -1;
-        for (int y = 0; y < HERO_CELL_HEIGHT; y++)
-            for (int x = 0; x < HERO_CELL_WIDTH; x++)
-                if ((out.getRGB(x, y) >>> 24) != 0) { top = Math.min(top, y); bottom = Math.max(bottom, y); }
-        return new HeroFrame(out, top, bottom);
+        // Legs of one frame with the arm and torso of another, made once and kept as a picture.
+        return shooting.computeIfAbsent(key, k -> {
+            BufferedImage image = Art.get(String.format("hero/shoot-%d-%d-%d-%d", legRow, legColumn, torsoRow, torsoColumn));
+            int top = HERO_CELL_HEIGHT, bottom = -1;
+            for (int y = 0; y < image.getHeight(); y++)
+                for (int x = 0; x < image.getWidth(); x++)
+                    if ((image.getRGB(x, y) >>> 24) != 0) { top = Math.min(top, y); bottom = Math.max(bottom, y); }
+            return new HeroFrame(image, top, bottom);
+        });
     }
 
     private static HeroFrame[][] heroFrames(BufferedImage sheet) {
@@ -225,6 +140,21 @@ final class GameAssets {
             return image;
         } catch (IOException exception) {
             System.err.println("Could not load image " + path + " (" + exception.getMessage() + ")");
+            return null;
+        }
+    }
+
+    // A text file under assets, or null when there is none.
+    static String loadText(String file) {
+        try (java.io.InputStream in = GameAssets.class.getResourceAsStream("/assets/" + file)) {
+            if (in != null) return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (IOException ignored) {
+            // fall through to the folder
+        }
+        Path path = ASSETS.resolve(file);
+        try {
+            return java.nio.file.Files.exists(path) ? java.nio.file.Files.readString(path, java.nio.charset.StandardCharsets.UTF_8) : null;
+        } catch (IOException e) {
             return null;
         }
     }
